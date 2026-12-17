@@ -1,7 +1,15 @@
 # Meta setup, the exact clicks
 
-Meta changes its screens often. If a button has moved, look around the same page, and tell the
-member what you see instead of guessing. Do these steps in their Chrome.
+You (Claude) do every step below yourself, in the member's Chrome: open the page, click, fill in
+what isn't secret. The member only types passwords and codes, presses the final confirm button
+you point to, and copies tokens into the desk. Meta changes its screens often. If a button has
+moved, look around the same page and find it. Tell the member what you see in one line.
+
+## 0. Meta for Developers account (if they have none)
+
+developers.facebook.com, Get started (or Log in, then Register). They are already signed in to
+Facebook in Chrome, so it uses that. Accept, verify the phone (they type the code Meta texts),
+pick the closest developer type. Done in a minute.
 
 ## 1. Professional Instagram account, linked to a Page
 

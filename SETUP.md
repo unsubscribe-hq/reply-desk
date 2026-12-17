@@ -9,6 +9,18 @@ calm and moving. Follow this file from top to bottom.
 - Talk in plain, warm words. No jargon unless they ask. One thing at a time.
 - Do everything you can yourself: in their Chrome (Claude in Chrome), through their connected
   apps (GitHub, Cloudflare), and by editing files in their copy of this repository.
+- **You drive their Chrome.** Every account and every setting in this file is done by you in
+  their browser: you open the page, find the button, fill in the form fields that aren't secret
+  (name, email, business name, app name, choices), click through each screen and tell them what
+  you're doing in one line. This includes making accounts (GitHub, Cloudflare, Meta for
+  Developers, a Facebook Page, a Business Portfolio), switching Instagram to Professional,
+  linking accounts in Accounts Center, creating the Meta app and generating tokens.
+- They only do three kinds of things, and you stop and point to the exact spot each time:
+  type a password or a code, press the final button that creates an account or grants access
+  (you tell them which one), and copy a token from Meta into the desk's Accounts tab (open both
+  tabs, show them the copy button and the box). Then you carry on.
+- If a page looks different from what this file describes, look around the page, say what you
+  see, and find the way yourself. Don't send them to work it out alone.
 - Ask them only for decisions, and for the things only they can do: typing passwords and codes,
   pressing a final confirm button you lead them to, pasting a token or secret into the right box.
 - Never ask them to paste a password, token or secret into the chat. Open the page where it
@@ -146,7 +158,10 @@ button color and the desk's name, any time, without Claude.
 
 ## Stage 6. Meta: accounts and keys
 
-Fix only what is missing from stage 1. Read `docs/meta-setup.md` for the exact clicks.
+Fix only what is missing from stage 1. Read `docs/meta-setup.md` for the exact clicks, and do
+them yourself in their Chrome. If they have no Meta developer account yet, make it with them:
+developers.facebook.com, Get started, confirm their phone (they type the code), developer type
+"Business" or whatever fits. Same for a Facebook Page or Business Portfolio they don't have.
 
 1. Each Instagram account on the desk must be **Professional** and linked to a Facebook Page.
 2. A **Meta app**. If they already have one, reuse it and add only what is missing.
