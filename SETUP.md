@@ -38,6 +38,21 @@ Read these before you start: `docs/meta-rules.md` (the rules you must follow, al
 
 ---
 
+## Stage 0. Light or Full
+
+Ask this first, as one multiple-choice question, with a one-line explanation of each:
+
+- **Light (recommended to start).** The desk is a private Claude page. No hosting, no Meta app,
+  no keys. Claude checks every hour while their computer and the Claude app are on, sends what
+  they approved and handles comment to DM. Setup takes about 30 minutes.
+- **Full.** The desk lives on their own free Cloudflare address and talks to Meta directly.
+  Replies and keyword messages go out within 5 minutes, even with the computer off. Needs GitHub,
+  Cloudflare and a Meta app. Setup takes about 1 to 2 hours.
+
+If they pick Light, follow `SETUP-LIGHT.md` instead of this file. They can move to Full later:
+templates, keyword rules and the voice note carry over.
+
+
 ## Stage 1. Look first
 
 Before asking anything, find out what they already have. Check, in this order:

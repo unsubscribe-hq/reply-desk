@@ -24,3 +24,9 @@ test('Meta errors become plain words', () => {
   assert.match(explain(new Error('This message is sent outside of allowed window')), /24 hours/);
   assert.match(explain(new Error('Error validating access token: Session has expired')), /expired/);
 });
+
+import { readFileSync } from 'node:fs';
+test('light/ matches public/ (run node scripts/build-light.mjs after changes)', () => {
+  for (const f of ['desk.css', 'desk.js']) assert.equal(readFileSync('light/' + f, 'utf8'), readFileSync('public/' + f, 'utf8'), f);
+  assert.match(readFileSync('light/index.html', 'utf8'), /DESK_MODE = 'light'/);
+});

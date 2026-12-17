@@ -41,6 +41,7 @@
   async function api(path, opts) {
     opts = opts || {};
     if (state.demo) return demoApi(path, opts);
+    if (state.light) return lightApi(path, opts);
     const headers = opts.raw ? { 'Content-Type': opts.type || 'application/octet-stream' } : (opts.body ? { 'Content-Type': 'application/json' } : {});
     const r = await fetch(path, { method: opts.method || 'GET', headers, body: opts.raw ? opts.body : (opts.body ? JSON.stringify(opts.body) : undefined), credentials: 'same-origin' });
     const j = await r.json().catch(() => ({ ok: false, error: 'No answer from the desk' }));
@@ -73,10 +74,87 @@
     return { ok: true };
   }
 
+  // Links on cards come from other people's pages: keep only https links.
+  function safeLinks(i) { for (const k of ['whoUrl', 'postUrl', 'openUrl']) if (i[k] && !/^https:\/\//.test(i[k])) i[k] = ''; return i; }
+
+  // ---------- Light: the desk is a Claude page and keeps everything in the page's own database.
+  // Claude's hourly check (on the member's computer, in their Chrome) adds cards, writes drafts,
+  // sends what was approved and handles comment to DM. Nothing here talks to Meta directly.
+  //   items/<id>            one card per comment, message or follower
+  //   posts/<id>            posts Claude scheduled in Meta Business Suite
+  //   log/<id>              what Claude did
+  //   settings/desk         owner, brand, sources (written by Claude during setup)
+  //   settings/templates    quick replies, private message templates, welcome messages
+  //   settings/rules        comment to DM words
+  //   settings/accounts     the accounts on the desk (names only, no tokens)
+  //   settings/appearance   the gear's choices
+  let ldb = null;
+  const LDEF = {
+    templates: { quick: ['Thank you so much 🙏', 'Thank you! What resonated with you the most?', 'So glad it landed for you 🙏', 'Sending you a message now 🙏'], dm: [{ name: 'Send the link', text: 'Hi {name}! Here is the link: \n\nLet me know how you like it 🙏' }, { name: 'Thank you', text: 'Hi {name}, thank you for your lovely comment 🙏 Curious, what brought you to my page?' }], welcome: { instagram: 'Hey {name}, thanks for the follow 🙏 Curious, how did you find me?', facebook: 'Hey {name}, thanks for connecting 🙏 Curious, how did you find me?' } },
+    rules: { on: false, list: [] }, accounts: { list: [] }
+  };
+  async function lget(path, def) { const sn = await ldb.doc(path).get(); return sn.exists ? Object.assign({}, def || {}, sn.data()) : (def ? JSON.parse(JSON.stringify(def)) : null); }
+  async function lall(col) { const sn = await ldb.collection(col).get(); return sn.docs.map(d => Object.assign({ id: d.id }, d.data())); }
+  async function lightApi(path, opts) {
+    const m = opts.method || 'GET', b = opts.body || {};
+    if (path.startsWith('/api/items?')) {
+      const v = new URLSearchParams(path.split('?')[1]).get('view');
+      const all = (await lall('items')).sort((x, y) => (Date.parse(y.when) || 0) - (Date.parse(x.when) || 0));
+      return { ok: true, items: all.filter(i => v === 'open' ? OPEN.includes(i.status || 'waiting') : !OPEN.includes(i.status || 'waiting')).map(i => Object.assign({ status: 'waiting' }, i)), counts: countsOf(all.map(i => Object.assign({ status: 'waiting' }, i))) };
+    }
+    if (path === '/api/items/approve-all') {
+      let n = 0;
+      for (const i of await lall('items')) { if ((i.status || 'waiting') === 'waiting' && (!b.source || b.source === 'all' || i.source === b.source) && (i.draft || i.dm)) { await ldb.doc('items/' + i.id).update({ status: 'approved', approvedAt: new Date().toISOString() }); n++; } }
+      return { ok: true, approved: n };
+    }
+    let mm = /^\/api\/items\/([\w-]+)(\/approve)?$/.exec(path);
+    if (mm) {
+      const patch = {};
+      for (const k of ['draft', 'dm', 'status', 'note']) if (b[k] != null) patch[k] = String(b[k]).slice(0, 4000);
+      if (mm[2]) { patch.status = 'approved'; if (b.text) patch.draft = String(b.text).slice(0, 4000); }
+      if (patch.status === 'approved') patch.approvedAt = new Date().toISOString();
+      await ldb.doc('items/' + mm[1]).update(patch);
+      const sn = await ldb.doc('items/' + mm[1]).get();
+      return { ok: true, item: Object.assign({ id: mm[1] }, sn.data()) };
+    }
+    if (path === '/api/templates') { if (m === 'PUT') { await ldb.doc('settings/templates').set(b); return { ok: true, templates: b }; } return { ok: true, templates: await lget('settings/templates', LDEF.templates) }; }
+    if (path === '/api/refresh') return { ok: true, result: { added: 0, errors: ['Claude checks every hour while your computer and the Claude app are on. To check now, ask Claude: "Check my Reply Desk now".'] } };
+    if (path === '/api/accounts' && m === 'GET') return { ok: true, accounts: (await lget('settings/accounts', LDEF.accounts)).list || [] };
+    if (path === '/api/accounts') throw new Error('Ask Claude to add an account. In Light, Claude reaches your accounts through your Chrome.');
+    if (path.startsWith('/api/accounts/')) { const a = await lget('settings/accounts', LDEF.accounts); a.list = (a.list || []).filter(x => x.key !== decodeURIComponent(path.split('/').pop())); await ldb.doc('settings/accounts').set(a); return { ok: true }; }
+    if (path === '/api/rules' && m === 'GET') return { ok: true, rules: await lget('settings/rules', LDEF.rules) };
+    if (path === '/api/rules') { await ldb.doc('settings/rules').set(b); return { ok: true, rules: b }; }
+    if (path === '/api/rules/test') return { ok: true, result: { checked: 0, sent: 0 } };
+    if (path === '/api/posts' && m === 'GET') return { ok: true, posts: (await lall('posts')).sort((x, y) => Date.parse(x.at) - Date.parse(y.at)) };
+    if (path === '/api/posts') { const id = 'p' + Date.now().toString(36); const p = Object.assign({ status: 'queued', results: {} }, b, { id }); await ldb.doc('posts/' + id).set(p); return { ok: true, post: p }; }
+    if (path.startsWith('/api/posts/')) { await ldb.doc('posts/' + path.split('/').pop()).delete(); return { ok: true }; }
+    if (path === '/api/upload') throw new Error('In Light, send the photo or video to Claude in a chat instead. Claude schedules it for you.');
+    if (path === '/api/appearance') { await ldb.doc('settings/appearance').set(b); return { ok: true, appearance: b }; }
+    if (path === '/api/log') return { ok: true, log: (await lall('log')).sort((x, y) => Date.parse(y.t) - Date.parse(x.t)).slice(0, 200) };
+    return { ok: true };
+  }
+
   // ---------- start
   async function boot() {
     let me = { demo: true, settings: {} };
     const forceDemo = /[?&]demo\b/.test(location.search);
+    if (window.DESK_MODE === 'light' && !forceDemo) {
+      document.body.classList.add('mode-light');
+      try { ldb = window.claude && await Promise.race([window.claude.use('db'), new Promise(r => setTimeout(() => r(null), 15000))]); } catch (e) { ldb = null; }
+      if (ldb) {
+        state.light = true;
+        const desk = await lget('settings/desk', {});
+        state.settings = { owner: desk.owner || {}, brand: desk.brand || {}, sources: desk.sources || { instagram: true, facebook: true, fbgroup: true, youtube: true, followers: true }, posting: desk.posting || {} };
+        applyBrand(state.settings);
+        look.base = brandLook(state.settings);
+        const ap = await lget('settings/appearance', null);
+        look.apply(ap ? Object.assign({}, look.base, ap) : (look.cached() || look.base));
+        if (ap) look.cache(ap);
+        return showApp();
+      }
+      $('#cards').innerHTML = '';
+      document.body.insertAdjacentHTML('afterbegin', '<div class="demo-bar">Open this page signed in to claude.ai to see your desk. Showing the demo for now.</div>');
+    }
     try { if (!forceDemo) me = await (await fetch('/api/me', { credentials: 'same-origin' })).json(); } catch (e) { me = { demo: true }; }
     state.settings = me.settings || {};
     if (forceDemo || me.demo || !me.settings) {
@@ -142,7 +220,7 @@
   async function loadItems() {
     try {
       const [j, t] = await Promise.all([api('/api/items?view=' + state.status), state.templates ? null : api('/api/templates')]);
-      state.items = j.items || []; state.counts = j.counts || countsOf(state.items);
+      state.items = (j.items || []).map(safeLinks); state.counts = j.counts || countsOf(state.items);
       if (t) state.templates = t.templates;
       renderCounts(); renderInbox();
     } catch (e) { $('#cards').innerHTML = `<div class="empty"><b>Could not load the desk</b>${esc(e.message)}</div>`; }
@@ -525,7 +603,7 @@
   async function loadLog() {
     try { state.log = (await api('/api/log')).log; } catch (e) { toast(e.message); }
     $('#log').innerHTML = state.log.length ? state.log.map(l => `<div class="logrow"><time>${esc(new Date(l.t).toLocaleString(undefined, { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }))}</time><span class="w">${esc(l.what)}</span>
-      <span class="${/fail/.test(l.status) ? 'bad' : ''}">${esc(l.status)}${l.who ? ' · ' + esc(l.who) : ''}${l.acct ? ' · ' + esc(l.acct) : ''}${l.link ? ` · <a href="${esc(l.link)}" target="_blank" rel="noopener">open</a>` : ''}</span></div>`).join('')
+      <span class="${/fail/.test(l.status) ? 'bad' : ''}">${esc(l.status)}${l.who ? ' · ' + esc(l.who) : ''}${l.acct ? ' · ' + esc(l.acct) : ''}${/^https:\/\//.test(l.link || '') ? ` · <a href="${esc(l.link)}" target="_blank" rel="noopener">open</a>` : ''}</span></div>`).join('')
       : `<div class="empty" style="padding:24px"><b>Quiet so far</b>Replies, keyword messages and posts are listed here.</div>`;
   }
 

@@ -338,3 +338,9 @@ body.has-img .app,body.has-img .login{position:relative;z-index:1}
 }
 @media (max-width:520px){.kind{font-size:9.5px;padding:0 5px}.card{padding:12px 12px 12px 18px}.pgrid{gap:4px}}
 @media (prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
+
+/* Light vs Full */
+.light-only{display:none}
+body.mode-light .light-only{display:inline}
+body.mode-light p.light-only{display:block}
+body.mode-light .full-only{display:none!important}

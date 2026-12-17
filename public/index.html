@@ -83,7 +83,7 @@
   <section class="view" id="v-keywords" hidden>
    <div class="panel kw-head">
     <div><h2><svg class="src"><use href="#i-instagram"/></svg>Comment to DM</h2>
-     <p class="muted">Someone comments a word on your post and gets your link in their messages.</p></div>
+     <p class="muted">Someone comments a word on your post and gets your link in their messages.<span class="light-only"> Claude checks every hour while your computer and the Claude app are on.</span></p></div>
     <label class="tog"><input type="checkbox" id="kwMaster"><span class="track"></span><span id="kwMasterLabel">Off</span></label>
    </div>
    <div class="kwlist" id="rules"></div>
@@ -96,14 +96,14 @@
    <div class="panel ask-card">
     <svg class="src" style="width:34px;height:34px"><use href="#u-cal"/></svg>
     <div class="say"><h2>Want to post something?</h2>
-     <p class="muted">Send it to Claude with a few words. Claude writes the caption if you like, picks the time and puts it here.</p>
+     <p class="muted">Send it to Claude with a few words. Claude writes the caption if you like, picks the time and puts it here.<span class="light-only"> Claude schedules it in Meta Business Suite, so it goes out on time even with your computer off.</span></p>
      <code>Post this photo on Friday at 9am on Instagram and my Facebook Page. Write a short caption in my voice about the retreat.</code></div>
    </div>
    <div class="sched-split">
     <div class="panel">
      <div class="grid-head"><h2>Coming up</h2><div class="chips" id="schedChips"></div></div>
      <div class="pgrid" id="pgrid"></div>
-     <div class="row-btns" style="margin-top:12px"><button class="linkbtn" id="openAdd">Add a post yourself</button></div>
+     <div class="row-btns" style="margin-top:12px"><button class="linkbtn full-only" id="openAdd">Add a post yourself</button></div>
     </div>
     <div class="panel pdetail" id="pdetail"><p class="muted">Tap a post to see it here.</p></div>
    </div>
@@ -111,8 +111,8 @@
 
   <!-- ACCOUNTS -->
   <section class="view" id="v-accounts" hidden>
-   <div class="panel"><h2>Connected accounts</h2><div id="accts" class="accts"></div></div>
-   <div class="panel">
+   <div class="panel"><h2>Connected accounts</h2><p class="muted light-only">In Light, Claude reaches these through your Chrome. To add one, ask Claude.</p><div id="accts" class="accts"></div></div>
+   <div class="panel full-only">
     <h2>Connect an account</h2>
     <p class="muted">Paste a token from your Meta app. For Instagram: Meta for Developers, your app, Instagram, API setup, Generate token. For a Facebook Page: a Page access token. Claude walks you through it.</p>
     <div class="token-row"><input type="password" id="token" placeholder="Paste the token here" autocomplete="off"><button class="btn" id="connect">Connect</button></div>
