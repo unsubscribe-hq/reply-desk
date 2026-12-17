@@ -31,8 +31,11 @@ Read these before you start: `docs/meta-rules.md` (the rules you must follow, al
 Before asking anything, find out what they already have. Check, in this order:
 
 1. Their Claude Project: is there a "Reply Desk setup" progress note? If yes, continue from it.
-2. Their website project from the Unsubscribe website guide: which GitHub account, which host
-   (Cloudflare or Vercel), which domain. This desk runs on **Cloudflare Workers** (free).
+   Also check they use the Claude desktop app with Claude in Chrome added. If not, help them
+   install it first (claude.ai/download and claude.com/chrome).
+2. Their website project from the Unsubscribe website guide, if they did it: which GitHub
+   account, which host (Cloudflare or Vercel), which domain. If they never did the website
+   guide, that's fine: stage 3 makes the two accounts the desk needs. This desk runs on **Cloudflare Workers** (free).
    If they use Vercel for their site, that is fine: the desk lives on Cloudflare next to it.
 3. In their Chrome:
    - Meta Accounts Center (accountscenter.meta.com): their Instagram accounts, and whether each
@@ -63,22 +66,35 @@ Ask in one short set of multiple-choice questions:
 
 **Check:** answers saved in the progress note.
 
-## Stage 3. Make their own copy
+## Stage 3. Accounts and their own copy
 
-1. In their Chrome, open https://github.com/unsubscribe-hq/reply-desk
-   (they can see it because they are in the Unsubscribe GitHub team).
-   If they get a 404, they have not accepted the invitation yet: open
-   https://github.com/orgs/unsubscribe-hq/invitation and let them accept.
+The desk needs two free accounts in their name: **GitHub** (keeps the files) and **Cloudflare**
+(puts the desk online). Many members already have both from the website guide. Check in their
+Chrome first (github.com and dash.cloudflare.com: are they signed in?).
+
+If an account is missing, make it with them:
+- GitHub: open https://github.com/signup. Use their business email. They type the password and
+  the code GitHub emails them. A simple username, like their name. Free plan.
+- Cloudflare: open https://dash.cloudflare.com/sign-up with the same email. They type the password
+  and click the link in the email Cloudflare sends. Free plan, skip any paid extras.
+Never type their password or codes yourself, and never ask for them in the chat.
+
+Then make their own copy of the desk:
+1. Open https://github.com/unsubscribe-hq/reply-desk in their Chrome (signed in to GitHub).
+   If it shows a 404, the module is members-only right now: open
+   https://github.com/orgs/unsubscribe-hq/invitation and let them accept their invitation, or ask
+   them to send Luciano their GitHub username.
 2. Click **Use this template**, then **Create a new repository**. Owner: their own account.
    Name: `reply-desk`. Visibility: **Private**. Create.
 3. From now on you edit files in **their** copy, never in unsubscribe-hq. Use the same way of
    saving files to their GitHub that you used in the website setup (the GitHub connector, or the
    GitHub website in their Chrome).
 
-Do not fork. A fork of a private repository disappears if their membership ends. A template
-copy is theirs forever.
+Do not fork. A fork is tied to the original and can disappear with it. A template copy is theirs
+forever.
 
-**Check:** `github.com/<their account>/reply-desk` exists and is private.
+**Check:** `github.com/<their account>/reply-desk` exists and is private, and they can open
+dash.cloudflare.com.
 
 ## Stage 4. Put it online (Cloudflare)
 

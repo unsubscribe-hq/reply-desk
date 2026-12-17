@@ -10,7 +10,8 @@ Instagram accounts and Facebook Pages.
 > Set up my Reply Desk from github.com/unsubscribe-hq/reply-desk. Follow its SETUP.md.
 
 Claude does the work and asks you only for decisions, sign-ins, and pasting keys in the right
-place.
+place. You need the Claude desktop app with Claude in Chrome. No GitHub or Cloudflare account
+yet? Claude makes them with you (both free).
 
 ## What's inside
 
