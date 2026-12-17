@@ -20,8 +20,11 @@ Meta and YouTube watch for anything that looks like a bot. In Chrome:
 
 - Read slowly, like a person scrolling. Wait a moment between pages.
 - Open your own tabs and close them when done. Never touch a tab the member is using.
-- **Read only** during the sweep. Never like, follow, accept, decline or message anyone.
-- Never send the same message to many people. No bulk DMs in Chrome, ever.
+- Read freely, post rarely. The only things Claude posts in Chrome are replies the member
+  **approved** on the desk: at most 10 per run, about a minute apart. Never like, follow, accept
+  or decline anything.
+- Never send the same message to many people. No bulk DMs in Chrome, ever. Welcome messages to
+  new followers are each written for that person.
 - Never open YouTube watch pages or Shorts (they play sound on the member's computer). Work in
   YouTube Studio's comments page only.
 - At most **one** post in a Facebook group per run, only if the member approved it, only after

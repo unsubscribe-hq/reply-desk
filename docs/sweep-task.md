@@ -9,8 +9,9 @@ It must run on their computer because it uses their Chrome, where they are signe
 REPLY DESK SWEEP for [NAME]. Desk: [https://desk.example.com].
 
 Read the Claude Project notes "Reply Desk rules" and "Reply Desk voice" first and follow them.
-Plain, warm words. Never use em dashes. This task only READS social sites and writes cards and
-drafts to the desk. It never replies, comments, likes, follows, accepts or messages anyone.
+Plain, warm words. Never use em dashes. This task reads social sites, writes cards and drafts
+to the desk, and posts ONLY the replies the member approved on the desk (step 6). It never likes,
+follows, accepts, declines, or writes anything the member did not approve.
 
 BROWSER: use Claude in Chrome. Open your own new tab, and close every tab you opened at the end.
 Go slowly, like a person. At any warning, checkpoint, captcha or "try again later" on a site,
@@ -57,6 +58,16 @@ draft, note.
    website or earlier replies, otherwise "I'll look into it and get back to you". Spam: set
    status "skip" instead of drafting.
 
-6. REPORT. Only if something new came in or something went wrong, send the member ONE short
+6. POST WHAT THE MEMBER APPROVED. List open cards and take those with status "approved" and
+   source fbgroup, youtube, followers, tiktok or community (Instagram and Facebook Page cards go
+   out by themselves). At most 10 per run, oldest first, waiting about a minute between them.
+   - fbgroup: open the post, find their comment, Reply, paste the approved text exactly, send.
+   - youtube: in YouTube Studio's comments page, Reply under their comment, paste, send.
+   - followers: open the openUrl (their DM), paste the approved message exactly, send.
+   After each one, PATCH the card with status "sent". If anything looks off (the comment is gone,
+   the chat is not with that person), PATCH note with what you saw and leave it approved.
+   At any warning, stop posting for this run and report it.
+
+7. REPORT. Only if something new came in or something went wrong, send the member ONE short
    message: how many new per source (for example "Instagram 3, Groups 2, YouTube 1, new
    followers 4"), any problem, and the desk link. If nothing happened, send nothing.

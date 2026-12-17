@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="en" data-theme="classic">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
@@ -9,7 +9,7 @@
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect x='2' y='4' width='28' height='22' rx='7' fill='%23f4ae22' stroke='%231d1d1b' stroke-width='3'/%3E%3Cpath d='M10 14h12M10 19h7' stroke='%231d1d1b' stroke-width='3' stroke-linecap='round'/%3E%3C/svg%3E">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link id="fonts" href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,700;9..144,800&family=Inter:wght@400;500;600;700&family=IBM+Plex+Mono:wght@500;600&display=swap" rel="stylesheet">
+<link id="fonts" href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,700;9..144,800&family=Cormorant+Garamond:wght@500;600;700&family=Inter:wght@400;500;600;700&family=IBM+Plex+Mono:wght@500;600&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="desk.css">
 </head>
 <body>
@@ -60,11 +60,18 @@
   <button class="icon-btn" id="refresh" title="Check for new comments and messages now"><svg><use href="#u-refresh"/></svg></button>
   <button class="icon-btn gear" id="gear" title="Look and feel" aria-label="Look and feel" aria-expanded="false"><svg><use href="#u-gear"/></svg></button>
  </header>
- <div class="demo-bar" id="demoBar" hidden>Demo with made-up people. Nothing here is sent anywhere. Try Edit, Send and Done.</div>
+ <div class="demo-bar" id="demoBar" hidden>Demo with made-up people. Nothing here is sent anywhere. Try Approve, Skip and the gear at the top right.</div>
 
  <main>
   <!-- INBOX -->
   <section class="view" id="v-inbox">
+   <div class="bar">
+    <span class="count"><b id="nWait">0</b> to answer</span>
+    <span class="count appr"><b id="nAppr">0</b> approved</span>
+    <span class="count"><b id="nSent">0</b> sent</span>
+    <span class="spacer"></span>
+    <button class="btn ghost sm" id="approveAll"><svg><use href="#u-check"/></svg>Approve all</button>
+   </div>
    <div class="filters">
     <div class="chips" id="sourceChips"></div>
     <div class="seg" id="statusSeg"><button data-s="open" class="on">To answer</button><button data-s="closed">Done</button></div>
@@ -74,34 +81,31 @@
 
   <!-- KEYWORDS -->
   <section class="view" id="v-keywords" hidden>
-   <div class="panel head-panel">
+   <div class="panel kw-head">
     <div><h2><svg class="src"><use href="#i-instagram"/></svg>Comment to DM</h2>
-     <p class="muted">Someone comments a word on your post, they get one private message with your link. One DM per person per word, only on comments from the last 7 days.</p></div>
-    <label class="switch big"><input type="checkbox" id="kwMaster"><span></span><b id="kwMasterLabel">Off</b></label>
+     <p class="muted">Someone comments a word on your post and gets your link in their messages.</p></div>
+    <label class="tog"><input type="checkbox" id="kwMaster"><span class="track"></span><span id="kwMasterLabel">Off</span></label>
    </div>
-   <div id="rules"></div>
-   <div class="row-btns"><button class="btn ghost" id="addRule"><svg><use href="#u-plus"/></svg>Add a keyword</button><button class="btn ghost" id="testRules">Test without sending</button><button class="btn" id="saveRules">Save</button></div>
+   <div class="kwlist" id="rules"></div>
+   <div class="row-btns" style="margin-top:14px"><button class="btn ghost" id="addRule"><svg><use href="#u-plus"/></svg>Add a word</button><button class="linkbtn" id="testRules">Test without sending</button></div>
    <p class="muted small" id="rulesMsg"></p>
   </section>
 
   <!-- SCHEDULE -->
   <section class="view" id="v-schedule" hidden>
-   <div class="split">
+   <div class="panel ask-card">
+    <svg class="src" style="width:34px;height:34px"><use href="#u-cal"/></svg>
+    <div class="say"><h2>Want to post something?</h2>
+     <p class="muted">Send it to Claude with a few words. Claude writes the caption if you like, picks the time and puts it here.</p>
+     <code>Post this photo on Friday at 9am on Instagram and my Facebook Page. Write a short caption in my voice about the retreat.</code></div>
+   </div>
+   <div class="sched-split">
     <div class="panel">
-     <h2>New post</h2>
-     <label class="fld"><span>Photos or video</span>
-      <div class="media-pick" id="mediaPick">
-       <div class="thumbs" id="thumbs"></div>
-       <div class="media-add"><input type="url" id="mediaUrl" placeholder="Paste a link to an image or video"><button class="btn ghost sm" id="addMediaUrl">Add</button><label class="btn ghost sm" id="uploadLbl"><input type="file" id="upload" accept="image/*,video/*" multiple hidden>Upload</label></div>
-      </div>
-     </label>
-     <label class="fld"><span>Caption</span><textarea id="caption" rows="5" placeholder="Write your caption"></textarea><small class="counter" id="capCount">0 / 2200</small></label>
-     <div class="fld"><span>Post to</span><div class="targets" id="targets"></div></div>
-     <label class="fld"><span>When</span><input type="datetime-local" id="when"></label>
-     <div class="row-btns"><button class="btn" id="queuePost"><svg><use href="#u-cal"/></svg>Schedule</button></div>
-     <p class="muted small" id="postMsg"></p>
+     <div class="grid-head"><h2>Coming up</h2><div class="chips" id="schedChips"></div></div>
+     <div class="pgrid" id="pgrid"></div>
+     <div class="row-btns" style="margin-top:12px"><button class="linkbtn" id="openAdd">Add a post yourself</button></div>
     </div>
-    <div class="panel"><h2>Coming up</h2><div id="queue" class="queue"></div></div>
+    <div class="panel pdetail" id="pdetail"><p class="muted">Tap a post to see it here.</p></div>
    </div>
   </section>
 
@@ -141,11 +145,31 @@
  </form>
 </div>
 
+<div class="dlg" id="addDlg" hidden>
+ <div class="dlg-card" role="dialog" aria-label="Add a post">
+  <h2>Add a post <button class="icon-btn" id="addClose" aria-label="Close"><svg><use href="#u-x"/></svg></button></h2>
+  <label class="fld"><span>Photos or video</span>
+   <div class="media-pick">
+    <div class="thumbs" id="thumbs"></div>
+    <div class="media-add"><input type="url" id="mediaUrl" placeholder="Paste a link"><button class="btn ghost sm" id="addMediaUrl">Add link</button><label class="btn ghost sm"><input type="file" id="upload" accept="image/jpeg,image/png,video/mp4,video/quicktime" multiple hidden>Upload</label></div>
+   </div>
+  </label>
+  <label class="fld"><span>Caption</span><textarea id="caption" rows="5" placeholder="Write your caption"></textarea><small class="counter" id="capCount">0 / 2200</small></label>
+  <div class="fld"><span>Post to</span><div class="targets" id="targets"></div></div>
+  <label class="fld"><span>When</span><input type="datetime-local" id="when"></label>
+  <div class="row-btns"><button class="btn" id="queuePost"><svg><use href="#u-cal"/></svg>Schedule</button></div>
+  <p class="muted small" id="postMsg"></p>
+ </div>
+</div>
 <div class="scrim" id="scrim" hidden></div>
 <aside class="look" id="look" hidden aria-label="Look and feel">
  <div class="look-head"><h2><svg><use href="#u-gear"/></svg>Look and feel</h2><button class="icon-btn" id="lookClose" aria-label="Close"><svg><use href="#u-x"/></svg></button></div>
  <div class="look-sec">
-  <h3>Background</h3>
+  <h3>Theme</h3>
+  <div class="themes" id="themes"></div>
+ </div>
+ <div class="look-sec">
+  <h3>Background color</h3>
   <div class="swatches" id="bgSwatches"></div>
   <label class="pick"><input type="color" id="bgColor"><span>Your own color</span></label>
  </div>

@@ -2,7 +2,7 @@
 
 An Unsubscribe module. One private page that collects what people write to you on Instagram,
 Facebook and YouTube, with a reply drafted in your voice for each one. You read, adjust, press
-Send. It also does comment-to-DM keywords (your own ManyChat) and scheduled posting to several
+Approve. It also does comment-to-DM keywords (your own ManyChat) and scheduled posting to several
 Instagram accounts and Facebook Pages.
 
 **To set it up, tell your Claude:**
@@ -20,10 +20,10 @@ place.
 | `settings.json` | Your name, colors, fonts, which sources, sweep times, your voice |
 | `public/` | The desk page: inbox, keywords, schedule, accounts, activity |
 | `src/` | The server part on Cloudflare: Meta connection, comment-to-DM, posting, timers |
-| `docs/` | Meta's rules, Meta setup clicks, the sweep prompt, troubleshooting |
+| `docs/` | Meta's rules, Meta setup clicks, the sweep prompt, scheduling, troubleshooting |
 | `public/demo.json` | Made-up data. Add `?demo` to your desk address to see the demo |
 
-The gear at the top right changes the look: background color or your own image, button color, the desk's name. It saves on the desk for every device. Your brand defaults live in `settings.json`.
+The gear at the top right changes the look: six themes (Classic, and Omni's Emerald, Sapphire, Amethyst, Night, Pearl), background color or your own image, button color, the desk's name. It saves on the desk for every device. Your brand defaults live in `settings.json`.
 
 ## How it connects
 

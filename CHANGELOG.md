@@ -1,5 +1,13 @@
 # Changelog
 
+## 1.2.0, 17 December 2026
+- One flow for every card: Approve or Skip. Instagram and Page replies go out right away, the rest
+  is posted by Claude at the next check. Counts on top and Approve all.
+- Themes in the gear: Classic, and Omni's Emerald, Sapphire, Amethyst, Night and Pearl.
+- Schedule is now a grid of what's coming up, like a profile. Members send Claude what to post
+  (docs/scheduling.md). Uploads work without extra setup.
+- Comment to DM is simpler: one row per word, details under Edit. Fixed the on/off switches.
+
 ## 1.1.0, 17 December 2026
 - The gear: change background color or upload a background image, button color and desk name, saved for every device.
 - The page works from relative paths, so the demo can be hosted anywhere.

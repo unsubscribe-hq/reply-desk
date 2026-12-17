@@ -34,16 +34,20 @@ export default {
 
     // uploaded media must be public: Meta fetches it from this address when it posts
     if (p.startsWith('/media/')) {
-      if (!env.MEDIA) return new Response('Not found', { status: 404 });
-      const obj = await env.MEDIA.get(decodeURIComponent(p.slice(7)));
-      if (!obj) return new Response('Not found', { status: 404 });
-      return new Response(obj.body, { headers: { 'Content-Type': obj.httpMetadata && obj.httpMetadata.contentType || 'application/octet-stream', 'Cache-Control': 'public, max-age=31536000' } });
+      const key = decodeURIComponent(p.slice(7));
+      if (env.MEDIA) {
+        const obj = await env.MEDIA.get(key);
+        if (obj) return new Response(obj.body, { headers: { 'Content-Type': obj.httpMetadata && obj.httpMetadata.contentType || 'application/octet-stream', 'Cache-Control': 'public, max-age=31536000' } });
+      }
+      const kv = await env.DESK.getWithMetadata('media:' + key, 'stream');
+      if (!kv.value) return new Response('Not found', { status: 404 });
+      return new Response(kv.value, { headers: { 'Content-Type': (kv.metadata && kv.metadata.type) || 'application/octet-stream', 'Cache-Control': 'public, max-age=31536000' } });
     }
     if (!p.startsWith('/api/')) return env.ASSETS.fetch(req);
 
     if (p === '/api/me') {
       const signedIn = await authed(req, env);
-      return json({ ok: true, demo: !env.DESK_PASSWORD, signedIn, settings: publicSettings(), uploads: !!env.MEDIA, appearance: signedIn ? await env.DESK.get('appearance', 'json') : null });
+      return json({ ok: true, demo: !env.DESK_PASSWORD, signedIn, settings: publicSettings(), uploads: true, appearance: signedIn ? await env.DESK.get('appearance', 'json') : null });
     }
     if (p === '/api/login' && req.method === 'POST') {
       if (!env.DESK_PASSWORD) return bad('No password set yet. Add DESK_PASSWORD in the Cloudflare dashboard.', 400);
@@ -63,15 +67,43 @@ export default {
     const status = { t: new Date().toISOString() };
     try { status.keywords = await runKeywords(env, settings); } catch (e) { status.keywordsError = e.message; }
     try { status.posts = await runPosts(env, settings); } catch (e) { status.postsError = e.message; }
+    try { status.replies = await sendApproved(env); } catch (e) { status.repliesError = e.message; }
     if (minute < 5) {
       try { status.tokens = await refreshTokens(env); } catch (e) { status.tokensError = e.message; }
       try { status.inbox = await refreshInbox(env, settings); } catch (e) { status.inboxError = e.message; }
     }
     // write the status at most once an hour, or when something happened (keeps KV writes low)
-    const happened = (status.keywords && status.keywords.sent) || (status.posts && status.posts.moved) || status.keywordsError || status.postsError;
+    const happened = (status.keywords && status.keywords.sent) || (status.posts && status.posts.moved) || (status.replies && status.replies.sent) || status.keywordsError || status.postsError;
     if (minute < 5 || happened) await putDoc(env, 'status', status);
   }
 };
+
+async function sendCard(env, it, accounts) {
+  const a = (accounts || await load(env, 'accounts')).find(x => x.key === it.ref.acct);
+  if (!a) { it.lastError = 'The account for this card is not connected'; return { ok: false, error: it.lastError }; }
+  try {
+    await sendReply(a, it.ref, it.draft);
+    it.status = 'sent'; it.sentAt = new Date().toISOString(); it.lastError = '';
+    await addLog(env, { what: 'reply', status: 'sent', who: it.who, acct: it.account });
+    return { ok: true };
+  } catch (e) {
+    it.lastError = explain(e);
+    await addLog(env, { what: 'reply', status: 'failed: ' + it.lastError, who: it.who, acct: it.account });
+    return { ok: false, error: it.lastError };
+  }
+}
+
+// Approved cards that came through Meta (after "Approve all") go out a few per run.
+async function sendApproved(env) {
+  const items = await load(env, 'items');
+  const due = items.filter(i => i.status === 'approved' && i.ref && i.ref.type && !i.lastError).slice(0, 15);
+  if (!due.length) return { sent: 0 };
+  const accounts = await load(env, 'accounts');
+  let sent = 0;
+  for (const it of due) { if ((await sendCard(env, it, accounts)).ok) sent++; }
+  await putDoc(env, 'items', items);
+  return { sent };
+}
 
 function publicSettings() {
   return { owner: settings.owner, brand: settings.brand, sources: settings.sources, posting: settings.posting, sweep: settings.sweep };
@@ -94,7 +126,9 @@ async function api(req, env, ctx, url) {
     const view = url.searchParams.get('view') || 'open';
     const items = await load(env, 'items');
     const open = ['waiting', 'approved'];
-    return json({ ok: true, items: items.filter(i => view === 'all' || (view === 'open' ? open.includes(i.status) : !open.includes(i.status))).slice(0, 600) });
+    const counts = { waiting: 0, approved: 0, sent: 0 };
+    for (const i of items) { if (i.status === 'waiting') counts.waiting++; else if (i.status === 'approved') counts.approved++; else if (i.status === 'sent' || i.status === 'done') counts.sent++; }
+    return json({ ok: true, counts, items: items.filter(i => view === 'all' || (view === 'open' ? open.includes(i.status) : !open.includes(i.status))).slice(0, 600) });
   }
   if (p === '/api/items' && m === 'POST') {
     // Claude's sweep adds cards here (from Chrome, signed in to the desk). Same key = skipped.
@@ -103,7 +137,16 @@ async function api(req, env, ctx, url) {
     const added = await addItems(env, list);
     return json({ ok: true, added: added.length });
   }
-  let mm = /^\/api\/items\/([\w-]+)(\/send)?$/.exec(p);
+  if (p === '/api/items/approve-all' && m === 'POST') {
+    // everything waiting that has a draft becomes approved. Meta cards go out on the next
+    // timer run (a few at a time), Chrome cards are posted by Claude at the next check.
+    const items = await load(env, 'items');
+    let n = 0;
+    for (const i of items) if (i.status === 'waiting' && String(i.draft || '').trim()) { i.status = 'approved'; i.approvedAt = new Date().toISOString(); n++; }
+    if (n) await putDoc(env, 'items', items);
+    return json({ ok: true, approved: n });
+  }
+  let mm = /^\/api\/items\/([\w-]+)(\/approve)?$/.exec(p);
   if (mm) {
     const items = await load(env, 'items');
     const it = items.find(i => i.id === mm[1]);
@@ -114,20 +157,19 @@ async function api(req, env, ctx, url) {
       return json({ ok: true, item: it });
     }
     if (mm[2] && m === 'POST') {
+      // Approve. A card that came through Meta goes out now. A card from Chrome waits as
+      // "approved" until Claude posts it at the next check.
       const text = String((body && body.text) || it.draft || '').trim();
       if (!text) return bad('Write a reply first');
-      if (!it.ref || !it.ref.type) return json({ ok: true, manual: true, openUrl: it.openUrl || it.postUrl || it.whoUrl || '' });
-      const a = (await load(env, 'accounts')).find(x => x.key === it.ref.acct);
-      if (!a) return bad('The account for this card is not connected');
-      try {
-        await sendReply(a, it.ref, text);
-      } catch (e) {
-        await addLog(env, { what: 'reply', status: 'failed: ' + explain(e), who: it.who, acct: it.account });
-        return bad(explain(e), 502);
+      it.draft = text;
+      if (!it.ref || !it.ref.type) {
+        it.status = 'approved'; it.approvedAt = new Date().toISOString();
+        await putDoc(env, 'items', items);
+        return json({ ok: true, item: it });
       }
-      it.draft = text; it.status = 'sent'; it.sentAt = new Date().toISOString();
+      const r = await sendCard(env, it);
       await putDoc(env, 'items', items);
-      await addLog(env, { what: 'reply', status: 'sent', who: it.who, acct: it.account });
+      if (!r.ok) return bad(r.error, 502);
       return json({ ok: true, item: it });
     }
   }
@@ -201,11 +243,18 @@ async function api(req, env, ctx, url) {
     return json({ ok: true });
   }
   if (p === '/api/upload' && m === 'POST') {
-    if (!env.MEDIA) return bad('Uploads are off. Ask Claude to turn on the media bucket, or paste a link to your image.');
+    // Photos and videos for scheduled posts. Meta fetches them from /media/... when it posts.
+    // Kept in R2 if the bucket is set up, otherwise in the desk's own store (up to 25 MB each).
     const type = req.headers.get('Content-Type') || 'application/octet-stream';
-    const ext = (/image\/(\w+)/.exec(type) || /video\/(\w+)/.exec(type) || [, 'bin'])[1].replace('quicktime', 'mov').replace('jpeg', 'jpg');
+    if (!/^(image\/(jpeg|png)|video\/(mp4|quicktime))$/.test(type)) return bad('Use a JPEG or PNG photo, or an MP4 or MOV video');
+    const ext = { 'image/jpeg': 'jpg', 'image/png': 'png', 'video/mp4': 'mp4', 'video/quicktime': 'mov' }[type];
     const key = new Date().toISOString().slice(0, 10) + '/' + newId('m') + '.' + ext;
-    await env.MEDIA.put(key, req.body, { httpMetadata: { contentType: type } });
+    if (env.MEDIA) await env.MEDIA.put(key, req.body, { httpMetadata: { contentType: type } });
+    else {
+      const buf = await req.arrayBuffer();
+      if (buf.byteLength > 25 * 1024 * 1024) return bad('That file is over 25 MB. Make it smaller, or ask Claude to turn on the media bucket.');
+      await env.DESK.put('media:' + key, buf, { metadata: { type }, expirationTtl: 60 * 86400 });
+    }
     return json({ ok: true, url: url.origin + '/media/' + key });
   }
 
@@ -215,7 +264,8 @@ async function api(req, env, ctx, url) {
     const color = c => /^#[0-9a-f]{6}$/i.test(String(c || '')) ? String(c) : null;
     const image = String(v.image || '');
     if (image && (!/^data:image\/(jpeg|png|webp);base64,/.test(image) || image.length > 3000000)) return bad('That image is too big. Try a smaller one.');
-    const look = { bg: color(v.bg) || settings.brand.background, accent: color(v.accent) || settings.brand.accent, image, dim: Math.max(0, Math.min(90, Number(v.dim) || 0)), title: String(v.title || settings.brand.deskTitle).slice(0, 40) };
+    const THEMES = ['classic', 'emerald', 'sapphire', 'amethyst', 'night', 'pearl'];
+    const look = { theme: THEMES.includes(v.theme) ? v.theme : 'classic', bg: color(v.bg) || '', accent: color(v.accent) || '', image, dim: Math.max(0, Math.min(90, Number(v.dim) || 0)), title: String(v.title || settings.brand.deskTitle).slice(0, 40) };
     await putDoc(env, 'appearance', look);
     return json({ ok: true, appearance: look });
   }

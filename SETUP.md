@@ -117,7 +117,9 @@ Edit `settings.json` in their copy:
 
 Save. Cloudflare redeploys by itself within a minute.
 
-Tell them about the gear at the top right of the desk: they can change the background (a color or their own photo), the button color and the desk's name any time, without Claude.
+Tell them about the gear at the top right of the desk: they can pick a theme (Classic, or Omni's
+Emerald, Sapphire, Amethyst, Night and Pearl), a background color or their own photo, the
+button color and the desk's name, any time, without Claude.
 
 **Check:** the desk shows their name and colors.
 
@@ -156,10 +158,13 @@ at the top of the desk: comments from the last 3 days appear as cards.
 
 ## Stage 8. Scheduled posting (if chosen)
 
-1. On the **Schedule** tab, make a test post 10 minutes ahead to one account. Use an image link
-   or upload. Instagram needs a JPEG or PNG image, or an MP4 video for reels.
-2. Wait 15 minutes. It should show **posted** with a link on the Activity tab.
-3. Then show them how to queue a post to several accounts at once.
+Read `docs/scheduling.md`. Members schedule by sending you their photo or video with a few
+words. The Schedule tab shows what's coming up as a grid, like their profile.
+
+1. Ask them for a photo to test with. Schedule it 10 minutes ahead to one account, the way
+   `docs/scheduling.md` describes.
+2. Wait 15 minutes. The tile shows **Posted** and the Activity tab has a link.
+3. Tell them that from now on they just send you what they want to post.
 
 **Check:** the test post is live, they deleted it or kept it as they like.
 
@@ -184,8 +189,9 @@ Give them a short list:
 
 - What is live, with their desk address.
 - What is waiting on them, if anything.
-- Their daily rhythm: open the desk once or twice a day, read, adjust the draft, press Send or
-  Copy and open. When a draft does not sound like them, tell Claude why, and update the voice
+- Their daily rhythm: open the desk once or twice a day, read, adjust the draft, press
+  **Approve** (or Approve all). Instagram and Page replies go out right away. Group, YouTube and
+  follower replies are posted by Claude at the next check. When a draft does not sound like them, tell Claude why, and update the voice
   note.
 - How to install the desk as an app: in Chrome, open the desk, menu, Cast, save and share,
   Install page as app.
