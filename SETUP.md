@@ -205,6 +205,14 @@ Give them a short list:
 
 Update the progress note to "Setup complete" with the date.
 
+Last, ask for feedback, in one short multiple-choice set:
+1. How easy was it? (Very easy, Mostly easy, Some hard parts, Hard)
+2. Where did you get stuck, if anywhere? (list the stages)
+3. What would have made it easier? (free text)
+Write their answers as a short "Reply Desk setup feedback" note with how long setup took and
+which stages needed a second try, and give it to them to send to Luciano. This is how the module
+gets easier for the next person.
+
 ---
 
 ## Updates
