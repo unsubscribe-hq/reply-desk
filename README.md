@@ -9,8 +9,7 @@ Instagram accounts and Facebook Pages.
 
 > Set up my Reply Desk from github.com/unsubscribe-hq/reply-desk. Follow its SETUP.md.
 
-Claude does the work and asks you only for decisions, sign-ins, and pasting keys in the right
-place. You need the Claude desktop app with Claude in Chrome.
+Claude does the work and asks you only for decisions and sign-ins. You need the Claude desktop app with Claude in Chrome.
 
 The desk is a private Claude page. Claude checks your accounts every hour in your Chrome while your
 computer and the Claude app are on: it brings in new comments and messages, drafts replies,
