@@ -1,0 +1,51 @@
+{
+  "_help": "Your Reply Desk settings. Claude fills this in during setup. Change anything, then save and push: the desk updates within a minute.",
+
+  "owner": {
+    "name": "Your Name",
+    "firstName": "Your",
+    "timezone": "Asia/Makassar",
+    "language": "en"
+  },
+
+  "brand": {
+    "deskTitle": "Reply Desk",
+    "accent": "#f4ae22",
+    "ink": "#1d1d1b",
+    "paper": "#fbf8f2",
+    "background": "#f3ead9",
+    "headingFont": "Fraunces",
+    "bodyFont": "Inter"
+  },
+
+  "sources": {
+    "instagram": true,
+    "facebook": true,
+    "fbgroup": true,
+    "youtube": true,
+    "followers": true,
+    "tiktok": false,
+    "community": false
+  },
+
+  "sweep": {
+    "times": ["09:07", "19:07"],
+    "lookbackDays": 3
+  },
+
+  "keywords": {
+    "checkEveryMinutes": 5,
+    "postsToWatch": 8
+  },
+
+  "posting": {
+    "maxInstagramPostsPerDay": 20,
+    "defaultTime": "09:00"
+  },
+
+  "voice": {
+    "_help": "Claude writes this from your real replies during setup. Every draft follows it.",
+    "summary": "Warm, short, direct. First names. No hype.",
+    "examples": []
+  }
+}

@@ -1,0 +1,40 @@
+{
+  "settings": {
+    "owner": { "name": "Mira Solano", "firstName": "Mira" },
+    "brand": { "deskTitle": "Reply Desk", "accent": "#f4ae22" },
+    "sources": { "instagram": true, "facebook": true, "fbgroup": true, "youtube": true, "followers": true },
+    "posting": { "defaultTime": "09:00" }
+  },
+  "items": [
+    { "id": "d1", "source": "instagram", "kind": "comment", "account": "@mira.breathes", "who": "@lena.moves", "whoUrl": "https://www.instagram.com/", "text": "Where can I find the breathwork guide you talked about? 🙏", "postTitle": "Three breaths before coffee", "postUrl": "https://www.instagram.com/", "when": "2026-12-17T01:40:00Z", "draft": "Hi Lena! It's free, here you go: mirasolano.com/guide. Tell me how your first morning goes 🙏", "status": "waiting", "ref": { "type": "igcomment", "id": "demo", "acct": "instagram:1" } },
+    { "id": "d2", "source": "instagram", "kind": "dm", "account": "@mira.breathes", "who": "@tomas.rv", "whoUrl": "https://www.instagram.com/", "text": "Hey Mira, I loved the session on Sunday.\nIs the March retreat suitable for complete beginners?", "context": "Private message", "postTitle": "Direct messages", "when": "2026-12-16T22:10:00Z", "draft": "Hi Tomas, so glad you came on Sunday! Yes, the retreat is made for beginners too. Most people come with no experience. Want me to send you the details?", "status": "waiting", "ref": { "type": "igdm", "id": "demo", "acct": "instagram:1" } },
+    { "id": "d3", "source": "facebook", "kind": "comment", "account": "Mira Solano Breathwork", "who": "Sara Lindqvist", "text": "Is there still space in the March retreat?", "postTitle": "March retreat in Ubud, 5 days", "postUrl": "https://www.facebook.com/", "when": "2026-12-16T13:00:00Z", "draft": "Hi Sara, yes, 3 spots left. I'll send you the details in a message.", "status": "waiting", "ref": { "type": "fbcomment", "id": "demo", "acct": "facebook:2" } },
+    { "id": "d4", "source": "fbgroup", "kind": "comment", "account": "Breathwork Circle (group)", "who": "Anika Patel", "text": "This is exactly what I needed today. Do you have a longer version of the practice?", "postTitle": "A 4 minute practice for anxious mornings", "postUrl": "https://www.facebook.com/groups/", "openUrl": "https://www.facebook.com/groups/", "when": "2026-12-16T09:30:00Z", "draft": "So happy it helped, Anika. There's a 20 minute version on my YouTube, I'll send you the link 🙏", "status": "waiting" },
+    { "id": "d5", "source": "youtube", "kind": "comment", "account": "@mirasolano", "who": "@quietmind_89", "text": "Can I do this practice lying down or does it have to be seated?", "postTitle": "Box breathing, explained slowly", "postUrl": "https://studio.youtube.com/", "openUrl": "https://studio.youtube.com/", "when": "2026-12-15T18:20:00Z", "draft": "Lying down works well, especially at night. Keep your knees bent so your lower back can soften 🙏", "status": "waiting" },
+    { "id": "d6", "source": "followers", "kind": "follow", "account": "@mira.breathes", "who": "@jonas.yoga", "whoUrl": "https://www.instagram.com/", "openUrl": "https://ig.me/m/", "text": "", "note": "Yoga teacher in Lisbon. Posts about pranayama.", "when": "2026-12-16T07:00:00Z", "draft": "Hey Jonas, thanks for the follow! Lovely to meet another breath nerd. What brought you here?", "status": "waiting" },
+    { "id": "d7", "source": "instagram", "kind": "comment", "account": "@mira.breathes", "who": "@carla.m", "text": "Thank you for this ❤️", "postTitle": "Three breaths before coffee", "when": "2026-12-15T08:00:00Z", "draft": "Thank you Carla ❤️", "status": "sent", "ref": { "type": "igcomment", "id": "demo", "acct": "instagram:1" } }
+  ],
+  "accounts": [
+    { "key": "instagram:1", "platform": "instagram", "id": "1", "username": "mira.breathes" },
+    { "key": "instagram:3", "platform": "instagram", "id": "3", "username": "mira.retreats" },
+    { "key": "facebook:2", "platform": "facebook", "id": "2", "username": "Mira Solano Breathwork" }
+  ],
+  "rules": {
+    "on": true,
+    "list": [
+      { "id": "guide", "on": true, "keywords": ["GUIDE"], "link": "https://mirasolano.com/guide", "message": "Hi {name}! Here is your free breathwork guide:\n{link}\n\nStart with the 3 minute practice. Tell me how it goes 🙏", "publicReply": ["Sent you a DM 🙏", "Just sent it to your DMs!", "Check your messages, the guide is there"] },
+      { "id": "retreat", "on": true, "keywords": ["RETREAT", "UBUD"], "link": "https://mirasolano.com/retreat", "message": "Hi {name}! Here are the details for the March retreat:\n{link}\n\nAny questions, just write me here.", "publicReply": ["Sent you the details 🙏", "Check your DMs!"] }
+    ]
+  },
+  "posts": [
+    { "id": "q1", "at": "2026-12-18T01:00:00Z", "caption": "Three breaths before coffee. Try it tomorrow morning and tell me what changes.", "media": ["/demo/post1.svg"], "targets": ["instagram:1", "facebook:2"], "status": "queued" },
+    { "id": "q2", "at": "2026-12-19T10:00:00Z", "caption": "5 days in Ubud. Breath, silence, good food. Comment RETREAT for the details.", "media": ["/demo/post2.svg", "/demo/post3.svg"], "targets": ["instagram:1", "instagram:3"], "status": "queued" },
+    { "id": "q3", "at": "2026-12-21T09:00:00Z", "caption": "Live Q&A this Sunday. Bring your questions about breathing and sleep.", "media": ["/demo/post4.svg"], "targets": ["facebook:2"], "status": "queued" }
+  ],
+  "log": [
+    { "t": "2026-12-17T01:12:00Z", "what": "keyword", "status": "sent", "who": "@nina.k", "acct": "@mira.breathes" },
+    { "t": "2026-12-16T23:05:00Z", "what": "reply", "status": "sent", "who": "@carla.m", "acct": "@mira.breathes" },
+    { "t": "2026-12-16T01:00:00Z", "what": "post", "status": "posted", "acct": "@mira.breathes", "link": "https://www.instagram.com/" },
+    { "t": "2026-12-15T10:44:00Z", "what": "keyword", "status": "failed: More than 24 hours since their last message.", "who": "@old.thread", "acct": "@mira.breathes" }
+  ]
+}

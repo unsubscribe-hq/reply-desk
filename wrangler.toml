@@ -1,0 +1,31 @@
+# Reply Desk on Cloudflare Workers (free plan is enough).
+# Claude fills in the two ids during setup (see SETUP.md, stage 4).
+name = "reply-desk"
+main = "src/worker.js"
+compatibility_date = "2026-11-01"
+
+[assets]
+directory = "./public"
+binding = "ASSETS"
+not_found_handling = "single-page-application"
+run_worker_first = ["/api/*", "/media/*"]
+
+# One small key-value store holds everything: cards, accounts, keyword rules, scheduled posts.
+[[kv_namespaces]]
+binding = "DESK"
+id = "REPLACE_WITH_KV_ID"
+
+# Optional: a bucket for images and videos you upload for scheduled posts.
+# Leave it commented out if you only use links to media that is already online.
+# [[r2_buckets]]
+# binding = "MEDIA"
+# bucket_name = "reply-desk-media"
+
+# Every 5 minutes: comment-to-DM and scheduled posts.
+# The hourly inbox refresh runs inside the same trigger at minute 0.
+[triggers]
+crons = ["*/5 * * * *"]
+
+# Secrets are never written here. Add them in the Cloudflare dashboard
+# (your Worker, Settings, Variables and Secrets):
+#   DESK_PASSWORD  the password to open your desk

@@ -1,0 +1,15 @@
+{
+  "name": "reply-desk",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Unsubscribe module: one private desk for Instagram, Facebook and YouTube comments and DMs, comment-to-DM, and scheduled posting.",
+  "type": "module",
+  "scripts": {
+    "dev": "wrangler dev",
+    "deploy": "wrangler deploy",
+    "test": "node --test test/"
+  },
+  "devDependencies": {
+    "wrangler": "^4.0.0"
+  }
+}
