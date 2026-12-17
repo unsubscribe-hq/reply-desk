@@ -1,4 +1,4 @@
-# The Reply Desk check (Light)
+# The Reply Desk check
 
 This is the prompt for the scheduled task "Reply Desk check". Fill in the parts in brackets
 during setup. It runs on the member's computer and needs Claude in Chrome.

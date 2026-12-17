@@ -77,7 +77,7 @@
   // Links on cards come from other people's pages: keep only https links.
   function safeLinks(i) { for (const k of ['whoUrl', 'postUrl', 'openUrl']) if (i[k] && !/^https:\/\//.test(i[k])) i[k] = ''; return i; }
 
-  // ---------- Light: the desk is a Claude page and keeps everything in the page's own database.
+  // ---------- Claude page mode: the desk is a Claude page and keeps everything in the page's own database.
   // Claude's hourly check (on the member's computer, in their Chrome) adds cards, writes drafts,
   // sends what was approved and handles comment to DM. Nothing here talks to Meta directly.
   //   items/<id>            one card per comment, message or follower

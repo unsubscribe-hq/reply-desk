@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.5.0, 17 December 2026
+- One setup: the desk is a Claude page with an hourly check in Chrome, the way Luciano's own desk
+  works. `SETUP.md` is now that setup.
+- The server version moved to `docs/advanced-server-setup.md`, only on request.
+
 ## 1.4.0, 17 December 2026
 - New: **Light**. The same desk as a private Claude page with its own database, no hosting and no
   Meta app. An hourly check on your computer brings in new comments, writes drafts, sends what
