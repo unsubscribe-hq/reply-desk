@@ -73,8 +73,11 @@ Ask in one short set of multiple-choice questions:
 2. Which accounts go on the desk? (List what you found.)
 3. When should Claude check for new things? (Recommend twice a day, morning and evening, in
    their time zone.)
-4. Where should the desk live? (Recommend `desk.theirdomain.com` if they have a domain on
-   Cloudflare, else the free `reply-desk.<name>.workers.dev` address.)
+4. Where should the desk live? Recommend the free address Cloudflare gives it,
+   `reply-desk.<their-name>.workers.dev`. The desk is private, behind a password, so nobody else
+   needs a nice address. Only offer `desk.theirdomain.com` if their domain's DNS is **already**
+   on Cloudflare. Never suggest moving a domain's DNS to Cloudflare just for the desk: it
+   touches their website and email for no real gain. They can add their own address later.
 
 **Check:** answers saved in the progress note.
 
@@ -119,8 +122,9 @@ dash.cloudflare.com.
 4. In the new Worker: Settings, then Variables and Secrets, then Add, type **Secret**, name
    `DESK_PASSWORD`. Let **them** type a password there. Suggest they save it in their password
    manager. Deploy again if Cloudflare asks.
-5. If they chose their own address: Worker Settings, Domains and Routes, Add, Custom domain,
-   `desk.theirdomain.com`.
+5. Only if they chose their own address and its DNS is already on Cloudflare: Worker Settings,
+   Domains and Routes, Add, Custom domain, `desk.theirdomain.com`. Otherwise keep the
+   workers.dev address.
 6. Optional, for uploading photos and videos straight from the desk: R2, create a bucket called
    `reply-desk-media`, then uncomment the `[[r2_buckets]]` lines in `wrangler.toml`. R2 asks
    for a card even on the free plan, so ask them first. Without it they paste links to media.
