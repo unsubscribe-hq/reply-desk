@@ -57,7 +57,7 @@
 
   // demo times are moved so the newest card is from a few minutes ago, whatever today is
   async function loadDemo() {
-    const d = await (await fetch('/demo.json')).json();
+    const d = await (await fetch('demo.json')).json();
     const shift = Date.now() - Date.parse('2026-12-17T02:00:00Z');
     const mv = v => new Date(Date.parse(v) + shift).toISOString();
     d.items.forEach(i => i.when = mv(i.when)); d.posts.forEach(p => p.at = mv(p.at)); d.log.forEach(l => l.t = mv(l.t));
@@ -77,7 +77,11 @@
       state.settings = Object.keys(state.settings || {}).length ? state.settings : demoData.settings;
     }
     applyBrand(state.settings);
+    look.base = brandLook(state.settings);
+    look.apply(look.cached() || look.base);
     if (!state.demo && !me.signedIn) return showLogin();
+    if (state.demo) look.apply(look.cached() || look.base);
+    else if (me.appearance) { look.apply(Object.assign({}, look.base, me.appearance)); look.cache(me.appearance); }
     showApp();
   }
 
@@ -361,6 +365,76 @@
       <span class="${/fail/.test(l.status) ? 'bad' : ''}">${esc(l.status)}${l.who ? ' · ' + esc(l.who) : ''}${l.acct ? ' · ' + esc(l.acct) : ''}${l.link ? ` · <a href="${esc(l.link)}" target="_blank" rel="noopener">open</a>` : ''}</span></div>`).join('')
       : `<div class="empty" style="padding:24px"><b>Quiet so far</b>Sent replies, keyword DMs and posts are listed here.</div>`;
   }
+
+  // ---------- look and feel (the gear): background color or image, button color, desk name.
+  // Saved on the desk for every device (/api/appearance). The demo keeps it in this browser.
+  const BG_SWATCHES = ['#f3ead9', '#fbf8f2', '#e9eef5', '#e6efe6', '#f6e4e4', '#ece6f5', '#1f2328'];
+  const ACC_SWATCHES = ['#f4ae22', '#e8836b', '#d62976', '#7c5cff', '#1877f2', '#2f9e8f', '#1d1d1b'];
+  function brandLook(st) { const b = (st && st.brand) || {}; return { bg: b.background || '#f3ead9', accent: b.accent || '#f4ae22', image: '', dim: 50, title: b.deskTitle || 'Reply Desk' }; }
+  function isDark(hex) { const h = String(hex || '').replace('#', ''); if (h.length !== 6) return false; const r = parseInt(h.slice(0, 2), 16), g = parseInt(h.slice(2, 4), 16), b = parseInt(h.slice(4, 6), 16); return (r * 299 + g * 587 + b * 114) / 1000 < 110; }
+  const look = {
+    base: null, cur: null,
+    cached() { try { return JSON.parse(localStorage.getItem('desk-look') || 'null'); } catch (e) { return null; } },
+    cache(v) { try { localStorage.setItem('desk-look', JSON.stringify(v)); } catch (e) { /* storage full or off */ } },
+    apply(v) {
+      v = Object.assign({}, look.base || {}, v || {}); look.cur = v;
+      const r = document.documentElement.style;
+      r.setProperty('--bg', v.bg); r.setProperty('--accent', v.accent);
+      document.querySelector('meta[name=theme-color]').content = v.bg;
+      if (v.image) { r.setProperty('--bgimg', `url("${v.image}")`); r.setProperty('--dim', String((v.dim == null ? 50 : v.dim) / 100)); document.body.classList.add('has-img'); }
+      else { r.removeProperty('--bgimg'); document.body.classList.remove('has-img'); }
+      // a dark background gets light text around the cards
+      document.body.classList.toggle('dark-bg', isDark(v.bg) && !v.image);
+      if (v.title) { $('#deskTitle').textContent = v.title; $('#loginTitle').textContent = v.title; document.title = v.title; }
+    }
+  };
+  function sw(list, cur, attr) { return list.map(c => `<button class="sw" style="background:${c}" data-${attr}="${c}" aria-label="${c}" aria-pressed="${String(c).toLowerCase() === String(cur).toLowerCase()}"></button>`).join(''); }
+  function renderLook() {
+    const v = look.cur;
+    $('#bgSwatches').innerHTML = sw(BG_SWATCHES, v.bg, 'bg');
+    $('#accSwatches').innerHTML = sw(ACC_SWATCHES, v.accent, 'acc');
+    $('#bgColor').value = /^#[0-9a-f]{6}$/i.test(v.bg) ? v.bg : '#f3ead9';
+    $('#accColor').value = /^#[0-9a-f]{6}$/i.test(v.accent) ? v.accent : '#f4ae22';
+    $('#bgDim').value = v.dim == null ? 50 : v.dim;
+    $('#lookTitle').value = v.title || '';
+    const pv = $('#bgImgPrev'); pv.style.backgroundImage = v.image ? `url("${v.image}")` : ''; pv.classList.toggle('on', !!v.image);
+  }
+  function openLook(on) {
+    $('#look').hidden = !on; $('#scrim').hidden = !on; $('#gear').setAttribute('aria-expanded', String(on));
+    if (on) { look.before = Object.assign({}, look.cur); renderLook(); }
+  }
+  function change(patch) { look.apply(Object.assign({}, look.cur, patch)); renderLook(); }
+  $('#gear').addEventListener('click', () => openLook($('#look').hidden));
+  $('#lookClose').addEventListener('click', () => { look.apply(look.before); openLook(false); });
+  $('#scrim').addEventListener('click', () => { look.apply(look.before); openLook(false); });
+  document.addEventListener('keydown', e => { if (e.key === 'Escape' && !$('#look').hidden) { look.apply(look.before); openLook(false); } });
+  $('#bgSwatches').addEventListener('click', e => { const b = e.target.closest('[data-bg]'); if (b) change({ bg: b.dataset.bg }); });
+  $('#accSwatches').addEventListener('click', e => { const b = e.target.closest('[data-acc]'); if (b) change({ accent: b.dataset.acc }); });
+  $('#bgColor').addEventListener('input', e => change({ bg: e.target.value }));
+  $('#accColor').addEventListener('input', e => change({ accent: e.target.value }));
+  $('#bgDim').addEventListener('input', e => change({ dim: +e.target.value }));
+  $('#lookTitle').addEventListener('input', e => change({ title: e.target.value || 'Reply Desk' }));
+  $('#bgRemove').addEventListener('click', () => change({ image: '' }));
+  $('#bgFile').addEventListener('change', async e => {
+    const f = e.target.files[0]; e.target.value = ''; if (!f) return;
+    try { change({ image: await shrink(f, 1920, 0.8) }); } catch (err) { toast('Could not read that image'); }
+  });
+  // make the image light enough to keep: longest side 1920px, JPEG
+  function shrink(file, max, q) {
+    return new Promise((res, rej) => {
+      const img = new Image(); const url = URL.createObjectURL(file);
+      img.onload = () => { const k = Math.min(1, max / Math.max(img.width, img.height)); const c = document.createElement('canvas'); c.width = Math.round(img.width * k); c.height = Math.round(img.height * k); c.getContext('2d').drawImage(img, 0, 0, c.width, c.height); URL.revokeObjectURL(url); res(c.toDataURL('image/jpeg', q)); };
+      img.onerror = rej; img.src = url;
+    });
+  }
+  $('#lookReset').addEventListener('click', () => change(Object.assign({}, look.base)));
+  $('#lookSave').addEventListener('click', async () => {
+    const v = { bg: look.cur.bg, accent: look.cur.accent, image: look.cur.image || '', dim: look.cur.dim, title: look.cur.title };
+    try {
+      if (!state.demo) await api('/api/appearance', { method: 'PUT', body: v });
+      look.cache(v); look.before = Object.assign({}, look.cur); toast(state.demo ? 'Saved in this browser' : 'Saved'); openLook(false);
+    } catch (err) { $('#lookMsg').textContent = err.message; }
+  });
 
   boot();
 })();

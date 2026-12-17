@@ -23,6 +23,8 @@ place.
 | `docs/` | Meta's rules, Meta setup clicks, the sweep prompt, troubleshooting |
 | `public/demo.json` | Made-up data. Add `?demo` to your desk address to see the demo |
 
+The gear at the top right changes the look: background color or your own image, button color, the desk's name. It saves on the desk for every device. Your brand defaults live in `settings.json`.
+
 ## How it connects
 
 - **Meta's door (official API):** Instagram professional accounts and Facebook Pages. Comments,

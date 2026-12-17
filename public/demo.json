@@ -27,9 +27,9 @@
     ]
   },
   "posts": [
-    { "id": "q1", "at": "2026-12-18T01:00:00Z", "caption": "Three breaths before coffee. Try it tomorrow morning and tell me what changes.", "media": ["/demo/post1.svg"], "targets": ["instagram:1", "facebook:2"], "status": "queued" },
-    { "id": "q2", "at": "2026-12-19T10:00:00Z", "caption": "5 days in Ubud. Breath, silence, good food. Comment RETREAT for the details.", "media": ["/demo/post2.svg", "/demo/post3.svg"], "targets": ["instagram:1", "instagram:3"], "status": "queued" },
-    { "id": "q3", "at": "2026-12-21T09:00:00Z", "caption": "Live Q&A this Sunday. Bring your questions about breathing and sleep.", "media": ["/demo/post4.svg"], "targets": ["facebook:2"], "status": "queued" }
+    { "id": "q1", "at": "2026-12-18T01:00:00Z", "caption": "Three breaths before coffee. Try it tomorrow morning and tell me what changes.", "media": ["demo/post1.svg"], "targets": ["instagram:1", "facebook:2"], "status": "queued" },
+    { "id": "q2", "at": "2026-12-19T10:00:00Z", "caption": "5 days in Ubud. Breath, silence, good food. Comment RETREAT for the details.", "media": ["demo/post2.svg", "demo/post3.svg"], "targets": ["instagram:1", "instagram:3"], "status": "queued" },
+    { "id": "q3", "at": "2026-12-21T09:00:00Z", "caption": "Live Q&A this Sunday. Bring your questions about breathing and sleep.", "media": ["demo/post4.svg"], "targets": ["facebook:2"], "status": "queued" }
   ],
   "log": [
     { "t": "2026-12-17T01:12:00Z", "what": "keyword", "status": "sent", "who": "@nina.k", "acct": "@mira.breathes" },

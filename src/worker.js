@@ -42,7 +42,8 @@ export default {
     if (!p.startsWith('/api/')) return env.ASSETS.fetch(req);
 
     if (p === '/api/me') {
-      return json({ ok: true, demo: !env.DESK_PASSWORD, signedIn: await authed(req, env), settings: publicSettings(), uploads: !!env.MEDIA });
+      const signedIn = await authed(req, env);
+      return json({ ok: true, demo: !env.DESK_PASSWORD, signedIn, settings: publicSettings(), uploads: !!env.MEDIA, appearance: signedIn ? await env.DESK.get('appearance', 'json') : null });
     }
     if (p === '/api/login' && req.method === 'POST') {
       if (!env.DESK_PASSWORD) return bad('No password set yet. Add DESK_PASSWORD in the Cloudflare dashboard.', 400);
@@ -206,6 +207,17 @@ async function api(req, env, ctx, url) {
     const key = new Date().toISOString().slice(0, 10) + '/' + newId('m') + '.' + ext;
     await env.MEDIA.put(key, req.body, { httpMetadata: { contentType: type } });
     return json({ ok: true, url: url.origin + '/media/' + key });
+  }
+
+  // ---- look and feel, set with the gear on the desk
+  if (p === '/api/appearance' && m === 'PUT') {
+    const v = body || {};
+    const color = c => /^#[0-9a-f]{6}$/i.test(String(c || '')) ? String(c) : null;
+    const image = String(v.image || '');
+    if (image && (!/^data:image\/(jpeg|png|webp);base64,/.test(image) || image.length > 3000000)) return bad('That image is too big. Try a smaller one.');
+    const look = { bg: color(v.bg) || settings.brand.background, accent: color(v.accent) || settings.brand.accent, image, dim: Math.max(0, Math.min(90, Number(v.dim) || 0)), title: String(v.title || settings.brand.deskTitle).slice(0, 40) };
+    await putDoc(env, 'appearance', look);
+    return json({ ok: true, appearance: look });
   }
 
   // ---- status and history, for you and for Claude's checks

@@ -117,6 +117,8 @@ Edit `settings.json` in their copy:
 
 Save. Cloudflare redeploys by itself within a minute.
 
+Tell them about the gear at the top right of the desk: they can change the background (a color or their own photo), the button color and the desk's name any time, without Claude.
+
 **Check:** the desk shows their name and colors.
 
 ## Stage 6. Meta: accounts and keys

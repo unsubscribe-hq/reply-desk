@@ -1,9 +1,9 @@
 {
   "name": "Reply Desk",
   "short_name": "Replies",
-  "start_url": "/",
+  "start_url": "./",
   "display": "standalone",
   "background_color": "#f3ead9",
   "theme_color": "#f3ead9",
-  "icons": [{ "src": "/icon.svg", "sizes": "any", "type": "image/svg+xml" }]
+  "icons": [{ "src": "icon.svg", "sizes": "any", "type": "image/svg+xml" }]
 }
