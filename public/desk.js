@@ -26,7 +26,7 @@
   const KINDS = { comment: 'Comment', dm: 'Message', follow: 'New follower', request: 'Friend request', mention: 'Mention', post: 'Post' };
   const OPEN = ['waiting', 'approved'];
 
-  let state = { demo: false, settings: {}, items: [], counts: {}, view: 'inbox', source: 'all', status: 'open', accounts: [], rules: { on: false, list: [] }, posts: [], media: [], log: [], schedAcct: 'all', selPost: null, openRule: null };
+  let state = { demo: false, settings: {}, items: [], counts: {}, view: 'inbox', source: 'all', status: 'open', accounts: [], rules: { on: false, list: [] }, posts: [], media: [], log: [], schedAcct: 'all', selPost: null, openRule: null, templates: null };
 
   // ---------- API (or the demo stand-in)
   let demoData = null;
@@ -54,9 +54,10 @@
     const d = demoData, m = opts.method || 'GET', b = opts.body || {};
     await new Promise(r => setTimeout(r, 200));
     if (path.startsWith('/api/items?')) { const v = new URLSearchParams(path.split('?')[1]).get('view'); return { ok: true, items: d.items.filter(i => v === 'open' ? OPEN.includes(i.status) : !OPEN.includes(i.status)), counts: countsOf(d.items) }; }
-    if (path === '/api/items/approve-all') { let n = 0; d.items.forEach(i => { if (i.status === 'waiting' && i.draft) { i.status = i.ref ? 'sent' : 'approved'; n++; } }); return { ok: true, approved: n }; }
+    if (path === '/api/items/approve-all') { let n = 0; d.items.forEach(i => { if (i.status === 'waiting' && (b.source === 'all' || !b.source || i.source === b.source)) { i.status = 'approved'; n++; } }); return { ok: true, approved: n }; }
+    if (path === '/api/templates') { if (m === 'PUT') d.templates = b; return { ok: true, templates: d.templates }; }
     let mm = /^\/api\/items\/([\w-]+)(\/approve)?$/.exec(path);
-    if (mm) { const it = d.items.find(i => i.id === mm[1]); if (mm[2]) { it.draft = b.text || it.draft; it.status = it.ref ? 'sent' : 'approved'; return { ok: true, item: it }; } Object.assign(it, b); return { ok: true, item: it }; }
+    if (mm) { const it = d.items.find(i => i.id === mm[1]); if (mm[2]) { it.draft = b.text || it.draft; it.status = 'approved'; return { ok: true, item: it }; } Object.assign(it, b); return { ok: true, item: it }; }
     if (path === '/api/refresh') return { ok: true, result: { added: 0, errors: [] } };
     if (path === '/api/accounts' && m === 'GET') return { ok: true, accounts: d.accounts };
     if (path === '/api/accounts') throw new Error('In the demo the accounts are made up. Connect real ones on your own desk.');
@@ -93,7 +94,7 @@
 
   function applyBrand(s) {
     const b = (s && s.brand) || {}, o = (s && s.owner) || {};
-    const fams = [b.headingFont, b.bodyFont].filter(f => f && !/^(Fraunces|Inter|Cormorant Garamond)$/.test(f));
+    const fams = [b.headingFont, b.bodyFont].filter(f => f && !/^(Fraunces|DM Sans|Young Serif)$/.test(f));
     if (fams.length) { const l = document.createElement('link'); l.rel = 'stylesheet'; l.href = 'https://fonts.googleapis.com/css2?' + fams.map(f => 'family=' + encodeURIComponent(f) + ':wght@400;600;700;800').join('&') + '&display=swap'; document.head.appendChild(l); }
     const title = b.deskTitle || 'Reply Desk';
     const initials = (o.name || title).split(/\s+/).map(w => w[0]).join('').slice(0, 2).toUpperCase();
@@ -134,11 +135,15 @@
 
   function toast(msg) { const t = $('#toast'); t.textContent = msg; t.classList.add('show'); clearTimeout(t._t); t._t = setTimeout(() => t.classList.remove('show'), 2800); }
 
-  // ---------- inbox
+  // ---------- inbox, laid out like a reply desk:
+  // a tab per platform, then one block per post (what it's about, how to answer),
+  // then one card per person with your reply under each of their comments,
+  // one private message per person, and Approve / Waiting / Skip.
   async function loadItems() {
     try {
-      const j = await api('/api/items?view=' + state.status);
+      const [j, t] = await Promise.all([api('/api/items?view=' + state.status), state.templates ? null : api('/api/templates')]);
       state.items = j.items || []; state.counts = j.counts || countsOf(state.items);
+      if (t) state.templates = t.templates;
       renderCounts(); renderInbox();
     } catch (e) { $('#cards').innerHTML = `<div class="empty"><b>Could not load the desk</b>${esc(e.message)}</div>`; }
   }
@@ -146,7 +151,9 @@
     const c = state.counts;
     $('#nWait').textContent = c.waiting || 0; $('#nAppr').textContent = c.approved || 0; $('#nSent').textContent = c.sent || 0;
     $('#cInbox').textContent = c.waiting || '';
-    $('#approveAll').hidden = !(c.waiting > 1) || state.status !== 'open';
+    const waitingHere = state.items.filter(i => i.status === 'waiting' && (state.source === 'all' || i.source === state.source)).length;
+    $('#approveAll').hidden = !(waitingHere > 1) || state.status !== 'open';
+    $('#approveAll').lastChild.textContent = state.source === 'all' ? 'Approve all waiting' : 'Approve all waiting here';
   }
   function ago(when) {
     const t = Date.parse(when); if (!t) return '';
@@ -155,95 +162,184 @@
     const h = Math.round(m / 60); if (h < 24) return h + 'h ago';
     const d = Math.round(h / 24); return d < 8 ? d + 'd ago' : new Date(t).toLocaleDateString(undefined, { day: 'numeric', month: 'short' });
   }
+  const initials = n => String(n || '?').replace(/^@/, '').split(/[\s._]+/).filter(Boolean).slice(0, 2).map(w => w[0]).join('').toUpperCase();
+  const hue = n => { let h = 0; for (const ch of String(n || '')) h = (h * 31 + ch.charCodeAt(0)) % 360; return h; };
+  const av = (n, cls) => `<span class="av ${cls || ''}" style="background:hsl(${hue(n)} 38% 46%)">${esc(initials(n))}</span>`;
+  const firstName = it => (it.dmTo || String(it.who || '').replace(/^@/, '').split(/[\s._]+/)[0] || '').replace(/^./, c => c.toUpperCase());
+  const fillT = (t, it) => String(t || '').replace(/\{name\}/g, firstName(it)).replace(/ +([,!?.])/g, '$1');
+  const viaMeta = i => !!(i.ref && i.ref.type);
+  const dmCapable = i => i.kind === 'comment' && ['instagram', 'facebook', 'fbgroup'].includes(i.source);
+  const POSTKIND = { instagram: 'Instagram post', facebook: 'Facebook Page post', fbgroup: 'Facebook group post', youtube: 'YouTube video', tiktok: 'TikTok video', community: 'Community', email: 'Email', other: 'Post' };
+  const postKey = i => i.postKey || i.postUrl || (i.source + ':' + (i.postTitle || ''));
+  // a person's status: all their cards agree, or "waiting" while anything is still open
+  const personStatus = items => { const s = new Set(items.map(i => i.status)); return s.size === 1 ? items[0].status : (items.every(i => ['sent', 'done'].includes(i.status)) ? 'sent' : 'waiting'); };
+
   function renderInbox() {
     const enabled = state.settings.sources || {};
     const counts = {};
-    state.items.forEach(i => counts[i.source] = (counts[i.source] || 0) + 1);
-    const srcs = Object.keys(SOURCES).filter(k => counts[k] || enabled[k]);
-    $('#sourceChips').innerHTML = [`<button class="chip ${state.source === 'all' ? 'on' : ''}" data-src="all">${icon('i-all')}All <i>${state.items.length}</i></button>`]
+    state.items.forEach(i => { if (i.status === 'waiting' || state.status !== 'open') counts[i.source] = (counts[i.source] || 0) + 1; });
+    const srcs = Object.keys(SOURCES).filter(k => state.items.some(i => i.source === k) || enabled[k]);
+    const all = state.items.filter(i => i.status === 'waiting' || state.status !== 'open').length;
+    $('#sourceChips').innerHTML = [`<button class="chip ${state.source === 'all' ? 'on' : ''}" data-src="all">${icon('i-all')}All <i>${all}</i></button>`]
       .concat(srcs.map(k => `<button class="chip ${state.source === k ? 'on' : ''}" data-src="${k}">${icon(SOURCES[k].icon)}${SOURCES[k].label} <i>${counts[k] || 0}</i></button>`)).join('');
-    const list = state.items.filter(i => state.source === 'all' || i.source === state.source);
-    if (!list.length) {
+    renderCounts();
+    if (state.source === 'followers') return renderFollowers();
+    const shown = state.items.filter(i => i.source !== 'followers').filter(i => state.source === 'all' || i.source === state.source);
+    if (!shown.length && !(state.source === 'all' && state.items.some(i => i.source === 'followers'))) {
       $('#cards').innerHTML = state.status === 'open'
         ? `<div class="empty"><b>All answered</b>Nothing waiting${state.source !== 'all' ? ' here' : ''}. New comments and messages show up after the next check.</div>`
-        : `<div class="empty"><b>Nothing here yet</b>Replies that went out and cards you skipped land here.</div>`;
+        : `<div class="empty"><b>Nothing here yet</b>Replies that went out and people you skipped land here.</div>`;
       return;
     }
-    $('#cards').innerHTML = list.map(card).join('');
+    // blocks per post, newest activity first
+    const blocks = new Map();
+    for (const i of shown) { const k = postKey(i); if (!blocks.has(k)) blocks.set(k, []); blocks.get(k).push(i); }
+    const ordered = [...blocks.values()].sort((a, b) => Math.max(...b.map(i => Date.parse(i.when) || 0)) - Math.max(...a.map(i => Date.parse(i.when) || 0)));
+    let html = ordered.map(block).join('');
+    if (state.source === 'all') {
+      const fol = state.items.filter(i => i.source === 'followers');
+      if (fol.length) html += `<button class="pblock-link" data-src="followers">${icon('i-followers')}<span><b>${fol.length} new follower${fol.length > 1 ? 's' : ''}</b>Welcome messages are on the Followers tab</span>${icon('u-out')}</button>`;
+    }
+    $('#cards').innerHTML = html;
     $$('#cards textarea').forEach(grow);
   }
-  function card(i) {
-    const S = SOURCES[i.source] || SOURCES.other;
-    const viaMeta = !!(i.ref && i.ref.type);
-    const who = i.whoUrl ? `<a href="${esc(i.whoUrl)}" target="_blank" rel="noopener">${esc(i.who)}</a>` : esc(i.who);
-    const post = i.postTitle ? (i.postUrl ? `on <a href="${esc(i.postUrl)}" target="_blank" rel="noopener">${esc(i.postTitle)}</a>` : esc(i.postTitle)) : '';
-    let foot;
-    if (i.status === 'waiting') {
-      foot = `<div class="c-acts"><button class="btn" data-act="approve">${icon('u-check')}Approve</button><button class="btn ghost" data-act="skip">Skip</button>
-        <span class="hint">${viaMeta ? 'Goes out right away from ' + esc(i.account || 'your account') : (i.source === 'followers' ? 'Claude sends this message at the next check' : 'Claude posts it at the next check')}</span></div>`;
-    } else if (i.status === 'approved') {
-      foot = `<div class="c-acts"><span class="state approved">${icon('u-check')}Approved</span><span class="hint">Claude posts it at the next check</span><button class="linkbtn" data-act="undo">Undo</button></div>`;
-    } else {
-      const lab = i.status === 'skip' ? 'Skipped' : 'Sent';
-      foot = `<div class="c-acts"><span class="state ${i.status === 'skip' ? 'skip' : 'sent'}">${icon(i.status === 'skip' ? 'u-x' : 'u-check')}${lab}</span><button class="linkbtn" data-act="undo">Back to answer</button></div>`;
-    }
-    const editable = i.status === 'waiting';
-    return `<article class="card ${i.status === 'approved' ? 'approved' : ''}" data-id="${esc(i.id)}" data-source="${esc(i.source)}" style="--src:var(--c-${esc(i.source)})">
-      <div class="c-head">${icon(S.icon, 'src')}<div><div class="who">${who}</div><div class="c-meta">${post ? `<span>${post}</span>` : ''}<span>${esc(ago(i.when))}</span>${i.account ? `<span>${esc(i.account)}</span>` : ''}</div></div>
-      <span class="kind">${esc(KINDS[i.kind] || i.kind)}</span></div>
-      ${i.context && i.context !== 'Private message' ? `<div class="ctx">${esc(i.context)}</div>` : ''}
-      ${i.text ? `<p class="said">${esc(i.text)}</p>` : ''}
-      ${i.note ? `<div class="ctx">${esc(i.note)}</div>` : ''}
-      ${i.status !== 'skip' ? `<div class="reply"><label>Your reply <span>${editable && i.draft ? 'drafted by Claude, edit freely' : ''}</span></label><textarea rows="2" placeholder="Write a reply" ${editable ? '' : 'readonly'}>${esc(i.draft)}</textarea></div>` : ''}
-      ${foot}
+  function block(items) {
+    const f = items[0];
+    const people = new Map();
+    for (const i of items) { const k = String(i.who || '').toLowerCase(); if (!people.has(k)) people.set(k, []); people.get(k).push(i); }
+    const waiting = [...people.values()].filter(p => personStatus(p) === 'waiting').length;
+    const isDms = f.kind === 'dm';
+    const title = isDms ? 'Direct messages' : (f.postTitle || 'Your post');
+    const t = f.postUrl ? `<a href="${esc(f.postUrl)}" target="_blank" rel="noopener">${esc(title)}</a>` : esc(title);
+    const kindLabel = isDms ? (SOURCES[f.source] || SOURCES.other).label + ' messages' : (f.source === 'fbgroup' && f.account ? 'Group · ' + f.account : POSTKIND[f.source] || 'Post') + (f.source !== 'fbgroup' && f.account ? ' · ' + f.account : '');
+    return `<section class="pblock" style="--src:var(--c-${esc(f.source)})" data-source="${esc(f.source)}">
+      <div class="phead"><div class="plat">${icon((SOURCES[f.source] || SOURCES.other).icon)}${esc(kindLabel)}</div>
+      <h2>${t}</h2>
+      ${f.postAbout ? `<p class="about">${esc(f.postAbout)}</p>` : ''}
+      ${f.postHow ? `<p class="how"><b>How to answer:</b> ${esc(f.postHow)}</p>` : ''}
+      <div class="meta2">${people.size} ${people.size === 1 ? 'person' : 'people'}${waiting ? ' · ' + waiting + ' waiting' : ''}</div></div>
+      ${[...people.values()].map(person).join('')}
+    </section>`;
+  }
+  function person(items) {
+    const p = items[0], status = personStatus(items);
+    const locked = status === 'sent' || status === 'done';
+    const owner = (state.settings.owner || {}).name || 'You';
+    const quick = (state.templates && state.templates.quick) || [];
+    const dmHolder = items.find(i => dmCapable(i) && i.dm) || items.find(dmCapable);
+    const thread = items.map(i => `
+      <div class="item" data-id="${esc(i.id)}">
+        <div class="where">${i.context && i.context !== 'Private message' ? esc(i.context) + ' · ' : ''}${esc(ago(i.when))}</div>
+        <div class="c">${av(i.who, 'sm')}<div class="bub"><div class="who">${i.whoUrl ? `<a href="${esc(i.whoUrl)}" target="_blank" rel="noopener">${esc(i.who)}</a>` : esc(i.who)}</div><div class="said">${esc(i.text)}</div></div></div>
+        <div class="rep"><span class="av sm me">${esc(initials(owner))}</span><div class="rep-body"><div class="bub mine"><div class="who">${esc(owner)}</div>
+          ${i.tag !== false && i.kind === 'comment' ? `<span class="tagname">${esc(i.who)}</span>` : ''}
+          <textarea data-f="draft" rows="1" placeholder="${i.kind === 'dm' ? 'Reply in their messages' : 'Public reply'}" ${locked ? 'readonly' : ''}>${esc(i.draft)}</textarea></div>
+          ${!locked && quick.length ? `<div class="qr">${quick.map((q, n) => `<button type="button" data-q="${n}">${esc(q.length > 42 ? q.slice(0, 40) + '…' : q)}</button>`).join('')}</div>` : ''}
+        </div></div>
+      </div>`).join('');
+    const dmTpl = (state.templates && state.templates.dm) || [];
+    const dm = dmHolder ? `<div class="dm" data-id="${esc(dmHolder.id)}"><div class="dm-label"><span>Private message to ${esc(firstName(dmHolder))}${items.length > 1 ? ' (one for all their comments)' : ''}</span>
+        ${!locked && dmTpl.length ? `<select class="tpl" aria-label="Message templates"><option value="">Templates</option>${dmTpl.map((t, n) => `<option value="${n}">${esc(t.name)}</option>`).join('')}</select>` : ''}</div>
+        <textarea data-f="dm" rows="1" placeholder="No message. Type here to send one." ${locked ? 'readonly' : ''}>${esc(dmHolder.dm)}</textarea></div>` : '';
+    const how = items.some(viaMeta) ? 'goes out within 5 minutes' : 'Claude posts it at the next check';
+    const ctr = locked
+      ? `<span class="state sent">${icon('u-check')}${status === 'done' ? 'Answered by you' : 'Sent'}</span><button class="linkbtn" data-st="waiting">Back to answer</button>`
+      : ['approved', 'waiting', 'skip'].map(s => `<button class="schip s-${s}" data-st="${s}" aria-pressed="${status === s}">${{ approved: 'Approve', waiting: 'Waiting', skip: 'Skip' }[s]}</button>`).join('')
+        + (status === 'approved' ? `<span class="hint">Approved, ${how}</span>` : '') + `<span class="saved"></span>`;
+    const others = state.items.filter(x => String(x.who).toLowerCase() === String(p.who).toLowerCase() && postKey(x) !== postKey(p)).length;
+    return `<article class="pcard ${locked ? 'locked' : ''} ${status === 'approved' ? 'approved' : ''}" data-ids="${esc(items.map(i => i.id).join(','))}">
+      <div class="pc-head">${av(p.who)}<div><div class="who">${p.whoUrl ? `<a href="${esc(p.whoUrl)}" target="_blank" rel="noopener">${esc(p.who)}</a>` : esc(p.who)}</div>
+      <div class="where">${p.kind === 'dm' ? 'Private message' : items.length + (items.length === 1 ? ' comment' : ' comments') + ' here'}${others ? ' · also on ' + others + ' other post' + (others > 1 ? 's' : '') : ''}</div></div></div>
+      <div class="thread">${thread}${dm}<div class="controls">${ctr}</div></div>
     </article>`;
   }
+
+  // followers: welcome templates on top, one card per person
+  function renderFollowers() {
+    const list = state.items.filter(i => i.source === 'followers');
+    const tw = (state.templates && state.templates.welcome) || {};
+    const tplBox = ['instagram', 'facebook'].map(k => `<div class="dm"><div class="dm-label"><span>${k === 'instagram' ? 'Instagram' : 'Facebook'} welcome · {name} becomes their first name</span><span class="saved"></span></div>
+      <textarea data-welcome="${k}" rows="1">${esc(tw[k] || '')}</textarea>
+      <div class="controls"><button class="schip" data-usefor="${k}">Use for everyone waiting</button></div></div>`).join('');
+    const cards = list.map(f => {
+      const locked = f.status === 'sent' || f.status === 'done';
+      const plat = /instagram|ig\.me/.test(f.whoUrl + f.openUrl + f.account) ? 'instagram' : 'facebook';
+      return `<article class="pcard ${locked ? 'locked' : ''} ${f.status === 'approved' ? 'approved' : ''}" data-ids="${esc(f.id)}" data-plat="${plat}">
+        <div class="pc-head">${av(f.who)}<div><div class="who">${f.whoUrl ? `<a href="${esc(f.whoUrl)}" target="_blank" rel="noopener">${esc(f.who)}</a>` : esc(f.who)}</div>
+        <div class="where">${icon(plat === 'instagram' ? 'i-instagram' : 'i-facebook')} ${f.kind === 'request' ? 'Friend request, accept it on Facebook first' : (plat === 'instagram' ? 'Followed ' + esc(f.account || 'you') : 'New Facebook friend')} · ${esc(ago(f.when))}</div></div></div>
+        <div class="thread">${f.note ? `<p class="fnote">${esc(f.note)}</p>` : ''}
+        <div class="dm" data-id="${esc(f.id)}"><div class="dm-label"><span>Message to ${esc(firstName(f))}</span>${locked ? '' : `<button class="linkbtn" data-reset="${plat}">Reset to template</button>`}</div>
+        <textarea data-f="draft" rows="1" ${locked ? 'readonly' : ''}>${esc(f.draft || fillT(tw[plat], f))}</textarea></div>
+        <div class="controls">${locked ? `<span class="state sent">${icon('u-check')}${f.status === 'done' ? 'Sent by you' : 'Sent'}</span><button class="linkbtn" data-st="waiting">Back to answer</button>`
+          : ['approved', 'waiting', 'skip'].map(s => `<button class="schip s-${s}" data-st="${s}" aria-pressed="${f.status === s}">${{ approved: 'Approve', waiting: 'Waiting', skip: 'Skip' }[s]}</button>`).join('')
+          + (f.openUrl ? `<button class="schip" data-copyopen="${esc(f.openUrl)}">Copy and open chat</button><button class="schip" data-st="done">I sent it</button>` : '')
+          + (f.status === 'approved' ? '<span class="hint">Approved, Claude sends it at the next check</span>' : '') + '<span class="saved"></span>'}</div></div>
+      </article>`;
+    }).join('');
+    $('#cards').innerHTML = `<section class="pblock" style="--src:var(--c-followers)"><div class="phead"><div class="plat">${icon('i-followers')}New followers and friends</div><h2>Welcome messages</h2>
+      <p class="how">Edit the message on a card, then Approve it and Claude sends it at the next check. Or tap Copy and open chat to send it yourself, then press I sent it.</p>${tplBox}</div>
+      ${cards || `<div class="empty" style="padding:30px"><b>Nobody new</b>New followers show up after the next check.</div>`}</section>`;
+    $$('#cards textarea').forEach(grow);
+  }
+
   function grow(t) { t.style.height = 'auto'; t.style.height = (t.scrollHeight + 2) + 'px'; }
-  $('#cards').addEventListener('input', e => { if (e.target.tagName === 'TEXTAREA') { grow(e.target); saveDraftSoon(e.target); } });
-  const draftTimers = {};
-  function saveDraftSoon(t) {
-    const id = t.closest('.card').dataset.id;
-    clearTimeout(draftTimers[id]);
-    draftTimers[id] = setTimeout(() => api('/api/items/' + id, { method: 'PATCH', body: { draft: t.value } }).catch(() => { }), 800);
+  const saveTimers = {};
+  function flagOf(el) { const c = el.closest('.pcard,.phead'); return c && c.querySelector('.saved'); }
+  function saveSoon(id, patch, flag) {
+    const it = state.items.find(x => x.id === id); if (it) Object.assign(it, patch);
+    const key = id + Object.keys(patch).join();
+    clearTimeout(saveTimers[key]); if (flag) flag.textContent = 'Saving...';
+    saveTimers[key] = setTimeout(() => api('/api/items/' + id, { method: 'PATCH', body: patch }).then(() => { if (flag) flag.textContent = 'Saved'; }).catch(e => { if (flag) flag.textContent = 'Not saved: ' + e.message; }), 600);
   }
-  function setItem(it) {
-    const n = state.items.findIndex(x => x.id === it.id);
-    const stays = state.status === 'open' ? OPEN.includes(it.status) : !OPEN.includes(it.status);
-    if (n >= 0) { if (stays) state.items[n] = Object.assign(state.items[n], it); else state.items.splice(n, 1); }
-  }
-  async function refreshCounts() { try { const j = await api('/api/items?view=' + state.status); state.counts = j.counts || state.counts; renderCounts(); } catch (e) { } }
-  function leaveOrRerender(el, it) {
-    const stays = state.status === 'open' ? OPEN.includes(it.status) : !OPEN.includes(it.status);
-    if (!stays) { el.classList.add('leaving'); setTimeout(() => { setItem(it); renderInbox(); }, 280); }
-    else { setItem(it); renderInbox(); }
-    refreshCounts();
+  $('#cards').addEventListener('input', e => {
+    const t = e.target; if (t.tagName !== 'TEXTAREA') return; grow(t);
+    if (t.dataset.welcome) {
+      state.templates.welcome[t.dataset.welcome] = t.value; const fl = flagOf(t); if (fl) fl.textContent = 'Saving...';
+      clearTimeout(saveTimers.tpl); saveTimers.tpl = setTimeout(() => api('/api/templates', { method: 'PUT', body: state.templates }).then(() => { if (fl) fl.textContent = 'Saved'; }).catch(() => { }), 700);
+      return;
+    }
+    const holder = t.closest('[data-id]'); if (holder) saveSoon(holder.dataset.id, { [t.dataset.f]: t.value }, flagOf(t));
+  });
+  $('#cards').addEventListener('change', e => {
+    const s = e.target.closest('select.tpl'); if (!s || s.value === '') return;
+    const box = s.closest('.dm'), it = state.items.find(x => x.id === box.dataset.id), t = state.templates.dm[+s.value];
+    const ta = box.querySelector('textarea'); ta.value = fillT(t.text, it); grow(ta); saveSoon(it.id, { dm: ta.value }, flagOf(box)); s.value = '';
+  });
+  async function setStatus(ids, status) {
+    for (const id of ids) {
+      const it = state.items.find(x => x.id === id); const card = $(`[data-ids*="${id}"]`);
+      const patch = { status };
+      if (card) { const ta = card.querySelector(`[data-id="${id}"] textarea[data-f=draft]`); if (ta) patch.draft = ta.value; }
+      const j = await api('/api/items/' + id, { method: 'PATCH', body: patch });
+      if (it) Object.assign(it, j.item);
+    }
+    // a skipped or sent card leaves this view after a moment, so a wrong tap can still be undone
+    renderInbox(); refreshCounts();
+    setTimeout(() => { state.items = state.items.filter(i => state.status === 'open' ? OPEN.includes(i.status) : !OPEN.includes(i.status)); renderInbox(); }, 2500);
   }
   $('#cards').addEventListener('click', async e => {
-    const b = e.target.closest('[data-act]'); if (!b) return;
-    const el = b.closest('.card'), id = el.dataset.id, ta = el.querySelector('textarea'), text = ta ? ta.value.trim() : '';
-    const act = b.dataset.act;
-    b.disabled = true;
-    try {
-      if (act === 'approve') {
-        if (!text) { toast('Write a reply first'); return; }
-        const j = await api('/api/items/' + id + '/approve', { method: 'POST', body: { text } });
-        toast(j.item.status === 'sent' ? 'Sent' : 'Approved. Claude posts it at the next check.');
-        leaveOrRerender(el, j.item);
-      } else if (act === 'skip') {
-        const j = await api('/api/items/' + id, { method: 'PATCH', body: { status: 'skip', draft: text } });
-        leaveOrRerender(el, j.item);
-      } else if (act === 'undo') {
-        const j = await api('/api/items/' + id, { method: 'PATCH', body: { status: 'waiting' } });
-        leaveOrRerender(el, j.item);
-      }
-    } catch (err) { toast(err.message); }
-    finally { if (b.isConnected) b.disabled = false; }
+    const q = e.target.closest('[data-q]');
+    if (q) { const item = q.closest('.item'), ta = item.querySelector('textarea'); const it = state.items.find(x => x.id === item.dataset.id); ta.value = fillT(state.templates.quick[+q.dataset.q], it); grow(ta); saveSoon(it.id, { draft: ta.value }, flagOf(ta)); return; }
+    const src = e.target.closest('[data-src]'); if (src) { state.source = src.dataset.src; renderInbox(); window.scrollTo(0, 0); return; }
+    const uf = e.target.closest('[data-usefor]');
+    if (uf) { const k = uf.dataset.usefor; for (const f of state.items.filter(i => i.source === 'followers' && i.status === 'waiting')) { const card = $(`[data-ids="${f.id}"]`); if (card && card.dataset.plat === k) { f.draft = fillT(state.templates.welcome[k], f); saveSoon(f.id, { draft: f.draft }); } } renderInbox(); return; }
+    const rs = e.target.closest('[data-reset]');
+    if (rs) { const box = rs.closest('.dm'), it = state.items.find(x => x.id === box.dataset.id), ta = box.querySelector('textarea'); ta.value = fillT(state.templates.welcome[rs.dataset.reset], it); grow(ta); saveSoon(it.id, { draft: ta.value }, flagOf(box)); return; }
+    const co = e.target.closest('[data-copyopen]');
+    if (co) { const ta = co.closest('.pcard').querySelector('textarea'); try { await navigator.clipboard.writeText(ta.value); toast('Message copied. Paste it in the chat.'); } catch (err) { toast('Copy the message, then paste it in the chat'); } window.open(co.dataset.copyopen, '_blank', 'noopener'); return; }
+    const st = e.target.closest('[data-st]');
+    if (st) {
+      const ids = st.closest('.pcard').dataset.ids.split(',');
+      st.disabled = true;
+      try { await setStatus(ids, st.dataset.st); if (st.dataset.st === 'approved') toast('Approved'); } catch (err) { toast(err.message); } finally { if (st.isConnected) st.disabled = false; }
+    }
   });
+  async function refreshCounts() { try { const j = await api('/api/items?view=' + state.status); state.counts = j.counts || state.counts; renderCounts(); } catch (e) { } }
   $('#approveAll').addEventListener('click', async () => {
-    const n = state.items.filter(i => i.status === 'waiting' && i.draft).length;
-    if (!n) return toast('Nothing with a draft to approve');
-    if (!confirm(`Approve all ${n} drafts as they are?`)) return;
-    try { const j = await api('/api/items/approve-all', { method: 'POST', body: {} }); toast(j.approved + ' approved'); loadItems(); }
+    const n = state.items.filter(i => i.status === 'waiting' && (state.source === 'all' || i.source === state.source)).length;
+    if (!n) return toast('Nothing waiting here');
+    if (!confirm(`Approve all ${n} waiting${state.source === 'all' ? '' : ' here'} as they are?`)) return;
+    try { const j = await api('/api/items/approve-all', { method: 'POST', body: { source: state.source } }); toast(j.approved + ' approved'); loadItems(); }
     catch (e) { toast(e.message); }
   });
   $('#sourceChips').addEventListener('click', e => { const b = e.target.closest('[data-src]'); if (!b) return; state.source = b.dataset.src; renderInbox(); });

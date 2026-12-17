@@ -70,6 +70,11 @@ export async function sendReply(acct, ref, text) {
     const j = await ig('/me/messages', acct.token, { json: { recipient: { id: ref.id }, message: { text } } });
     return { id: j.message_id || j.recipient_id };
   }
+  if (ref.type === 'fbprivate') {
+    // one private message to the person who wrote a comment on your Page
+    const j = await fb('/' + acct.id + '/messages', acct.token, { json: { recipient: { comment_id: ref.id }, message: { text } } });
+    return { id: j.message_id };
+  }
   if (ref.type === 'fbcomment') {
     const j = await fb('/' + ref.id + '/comments', acct.token, { form: { message: text } });
     return { id: j.id };

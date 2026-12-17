@@ -115,6 +115,11 @@ Edit `settings.json` in their copy:
   sign off, what they never say) and pick 5 real examples. Show it to them and adjust. Save the
   same note in their Claude Project as "Reply Desk voice", because the sweep reads it from there.
 
+Then set their reply templates with them, in their voice: open the desk in Chrome and use
+`fetch('/api/templates', {method:'PUT', ...})` with a few quick replies (short thank-yous), 2 or 3
+private message templates (send the link, retreat details, thank you; `{name}` is their first
+name) and the Instagram and Facebook welcome messages.
+
 Save. Cloudflare redeploys by itself within a minute.
 
 Tell them about the gear at the top right of the desk: they can pick a theme (Classic, or Omni's
@@ -189,9 +194,11 @@ Give them a short list:
 
 - What is live, with their desk address.
 - What is waiting on them, if anything.
-- Their daily rhythm: open the desk once or twice a day, read, adjust the draft, press
-  **Approve** (or Approve all). Instagram and Page replies go out right away. Group, YouTube and
-  follower replies are posted by Claude at the next check. When a draft does not sound like them, tell Claude why, and update the voice
+- Their daily rhythm: open the desk once or twice a day. Each post shows what it's about and how
+  to answer, then one card per person with a reply under each comment and one private message.
+  Edit, then **Approve**, **Waiting** or **Skip** (or Approve all). Instagram and Page replies go
+  out within 5 minutes. Group, YouTube and follower messages are posted by Claude at the next
+  check. When a draft does not sound like them, tell Claude why, and update the voice
   note.
 - How to install the desk as an app: in Chrome, open the desk, menu, Cast, save and share,
   Install page as app.

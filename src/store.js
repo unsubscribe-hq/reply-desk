@@ -26,7 +26,18 @@ export const DEFAULTS = {
   rules: { on: false, list: [] },
   kwstate: { done: {}, sent: {} },
   posts: [],
-  log: []
+  log: [],
+  templates: {
+    quick: ['Thank you so much 🙏', 'Thank you! What resonated with you the most?', 'So glad it landed for you 🙏', 'Sending you a message now 🙏'],
+    dm: [
+      { name: 'Send the link', text: 'Hi {name}! Getting back to you on this. Here is the link: \n\nLet me know how you like it 🙏' },
+      { name: 'Thank you', text: 'Hi {name}, thank you for your lovely comment 🙏 Curious, what brought you to my page?' }
+    ],
+    welcome: {
+      instagram: 'Hey {name}, thanks for the follow 🙏 Curious, how did you find me?',
+      facebook: 'Hey {name}, thanks for connecting 🙏 Curious, how did you find me?'
+    }
+  }
 };
 
 export async function load(env, name) { return getDoc(env, name, DEFAULTS[name]); }
@@ -75,7 +86,13 @@ export function cleanItem(raw) {
     postUrl: s(raw.postUrl, 500),
     openUrl: s(raw.openUrl, 500),
     when: s(raw.when || new Date().toISOString(), 40),
-    draft: s(raw.draft, 4000),
+    draft: s(raw.draft, 4000),          // the public reply (or the reply in their DMs)
+    dm: s(raw.dm, 2000),                // one private message to this person, '' = none
+    dmTo: s(raw.dmTo, 80),              // first name used in templates
+    tag: raw.tag !== false,             // tag them in the public reply
+    postKey: s(raw.postKey, 200),       // groups comments of the same post together
+    postAbout: s(raw.postAbout, 600),   // what the post is about (shown above the people)
+    postHow: s(raw.postHow, 600),       // how to answer people on this post
     note: s(raw.note, 600),
     status: STATUSES.includes(raw.status) ? raw.status : 'waiting',
     // ref: what the desk needs to send the reply itself through Meta. Without it, the card is

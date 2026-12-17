@@ -25,8 +25,13 @@ JavaScript in that tab with fetch, for example:
 - `fetch('/api/items/'+id,{method:'PATCH',headers:{'Content-Type':'application/json'},body:JSON.stringify({draft:'...'})})` saves a draft
 Card fields: key (unique, so a card is never added twice), source (instagram, facebook, fbgroup,
 youtube, followers, tiktok, community), kind (comment, dm, follow, request), account, who, whoUrl,
-text, context, postTitle, postUrl, openUrl (where the member goes to answer), when (ISO time),
-draft, note.
+text, context, postKey (the same for every comment on one post, so they group together),
+postTitle, postUrl, postAbout (2 plain sentences on what the post is about), postHow (1 sentence
+on how the member answers people there), openUrl (where to answer), when (ISO time), draft (the
+public reply), dm (one private message per person, '' for none), dmTo (their first name), tag
+(true to tag them in the reply), note.
+Templates: `fetch('/api/templates').then(r=>r.json())` gives quick replies, private message
+templates and welcome messages. Use them as the starting point for drafts.
 
 1. INSTAGRAM AND PAGES. Run the refresh. Note how many were added.
 
@@ -52,7 +57,10 @@ draft, note.
    openUrl = https://ig.me/m/<username> for Instagram or their Messenger link, note = one line
    from their bio, key = "fol:" + platform + ":" + username.
 
-5. DRAFTS. List open cards. For every card with an empty draft, write one in the member's voice
+5. DRAFTS. List open cards. For every card with an empty draft (and, for followers, an empty
+   welcome message), write one in the member's voice. When a comment asks for a link or the
+   post's "How to answer" says so, also write the private message (dm), starting from the right
+   template. One private message per person, on their first card. Write them
    (voice note), in the language the person wrote in, short and warm, and save it with PATCH.
    Thanks get a thank-you. Questions get a short answer if you know it from the member's
    website or earlier replies, otherwise "I'll look into it and get back to you". Spam: set
@@ -62,6 +70,7 @@ draft, note.
    source fbgroup, youtube, followers, tiktok or community (Instagram and Facebook Page cards go
    out by themselves). At most 10 per run, oldest first, waiting about a minute between them.
    - fbgroup: open the post, find their comment, Reply, paste the approved text exactly, send.
+     If the card has a dm, send it to them in Messenger as well, once per person.
    - youtube: in YouTube Studio's comments page, Reply under their comment, paste, send.
    - followers: open the openUrl (their DM), paste the approved message exactly, send.
    After each one, PATCH the card with status "sent". If anything looks off (the comment is gone,

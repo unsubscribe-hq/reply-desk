@@ -81,10 +81,20 @@ export default {
 async function sendCard(env, it, accounts) {
   const a = (accounts || await load(env, 'accounts')).find(x => x.key === it.ref.acct);
   if (!a) { it.lastError = 'The account for this card is not connected'; return { ok: false, error: it.lastError }; }
+  it.sentParts = it.sentParts || {};
   try {
-    await sendReply(a, it.ref, it.draft);
+    // 1. the public reply (or the answer in their DMs)
+    if (String(it.draft || '').trim() && !it.sentParts.reply) {
+      const text = it.tag !== false && it.kind === 'comment' && it.ref.type === 'igcomment' && !/^@/.test(it.draft) ? it.who + ' ' + it.draft : it.draft;
+      await sendReply(a, it.ref, text); it.sentParts.reply = true;
+    }
+    // 2. the one private message for this person, sent as a private reply to their comment
+    if (String(it.dm || '').trim() && !it.sentParts.dm && it.kind === 'comment') {
+      const type = it.ref.type === 'igcomment' ? 'igprivate' : it.ref.type === 'fbcomment' ? 'fbprivate' : '';
+      if (type) { await sendReply(a, { type, id: it.ref.id }, it.dm); it.sentParts.dm = true; }
+    }
     it.status = 'sent'; it.sentAt = new Date().toISOString(); it.lastError = '';
-    await addLog(env, { what: 'reply', status: 'sent', who: it.who, acct: it.account });
+    await addLog(env, { what: 'reply', status: 'sent' + (it.sentParts.dm ? ' with a private message' : ''), who: it.who, acct: it.account });
     return { ok: true };
   } catch (e) {
     it.lastError = explain(e);
@@ -142,7 +152,8 @@ async function api(req, env, ctx, url) {
     // timer run (a few at a time), Chrome cards are posted by Claude at the next check.
     const items = await load(env, 'items');
     let n = 0;
-    for (const i of items) if (i.status === 'waiting' && String(i.draft || '').trim()) { i.status = 'approved'; i.approvedAt = new Date().toISOString(); n++; }
+    const src = body && body.source && body.source !== 'all' ? body.source : '';
+    for (const i of items) if (i.status === 'waiting' && (!src || i.source === src) && (String(i.draft || '').trim() || String(i.dm || '').trim())) { i.status = 'approved'; i.approvedAt = new Date().toISOString(); n++; }
     if (n) await putDoc(env, 'items', items);
     return json({ ok: true, approved: n });
   }
@@ -152,7 +163,8 @@ async function api(req, env, ctx, url) {
     const it = items.find(i => i.id === mm[1]);
     if (!it) return bad('Card not found', 404);
     if (!mm[2] && (m === 'PATCH' || m === 'POST')) {
-      for (const k of ['draft', 'status', 'note']) if (body && body[k] != null) it[k] = cleanItem(Object.assign({}, it, { [k]: body[k] }))[k];
+      for (const k of ['draft', 'dm', 'status', 'note']) if (body && body[k] != null) it[k] = cleanItem(Object.assign({}, it, { [k]: body[k] }))[k];
+      if (body && body.status === 'approved') { it.approvedAt = new Date().toISOString(); it.lastError = ''; }
       await putDoc(env, 'items', items);
       return json({ ok: true, item: it });
     }
@@ -174,6 +186,19 @@ async function api(req, env, ctx, url) {
     }
   }
   if (p === '/api/refresh' && m === 'POST') return json({ ok: true, result: await refreshInbox(env, settings) });
+
+  // ---- reply templates: quick replies, private message templates, welcome messages
+  if (p === '/api/templates' && m === 'GET') return json({ ok: true, templates: await load(env, 'templates') });
+  if (p === '/api/templates' && m === 'PUT') {
+    const t = body || {};
+    const clean = {
+      quick: (t.quick || []).map(x => String(x).slice(0, 300)).filter(Boolean).slice(0, 12),
+      dm: (t.dm || []).map(x => ({ name: String(x.name || '').slice(0, 40), text: String(x.text || '').slice(0, 1500) })).filter(x => x.name && x.text).slice(0, 12),
+      welcome: { instagram: String((t.welcome || {}).instagram || '').slice(0, 1000), facebook: String((t.welcome || {}).facebook || '').slice(0, 1000) }
+    };
+    await putDoc(env, 'templates', clean);
+    return json({ ok: true, templates: clean });
+  }
 
   // ---- accounts
   if (p === '/api/accounts' && m === 'GET') return json({ ok: true, accounts: (await load(env, 'accounts')).map(publicAccount) });

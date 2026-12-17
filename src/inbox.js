@@ -55,7 +55,7 @@ async function igCards(a, since, kw, rules, out) {
         key: 'ig:c:' + c.id, source: 'instagram', kind: 'comment', account: '@' + a.username,
         who: '@' + who, whoUrl: 'https://www.instagram.com/' + who + '/', text: c.text || '',
         context: parent ? 'Reply under @' + (parent.username || '') + ': ' + String(parent.text || '').slice(0, 160) : '',
-        postTitle: title, postUrl: url, openUrl: url, when: c.timestamp,
+        postTitle: title, postUrl: url, openUrl: url, when: c.timestamp, postKey: 'ig-' + m.shortcode, tag: true,
         ref: { type: 'igcomment', id: c.id, acct: a.key }
       });
     };
@@ -82,7 +82,7 @@ async function igCards(a, since, kw, rules, out) {
         key: 'ig:dm:' + msgs[0].id, source: 'instagram', kind: 'dm', account: '@' + a.username,
         who: '@' + (other.username || ''), whoUrl: other.username ? 'https://www.instagram.com/' + other.username + '/' : '',
         text: theirs.filter(Boolean).join('\n'), context: 'Private message', postTitle: 'Direct messages',
-        openUrl: 'https://www.instagram.com/direct/inbox/', when: msgs[0].created_time,
+        openUrl: 'https://www.instagram.com/direct/inbox/', when: msgs[0].created_time, postKey: 'ig-dms-' + a.username, tag: false,
         ref: { type: 'igdm', id: String(other.id), acct: a.key }
       });
     }
@@ -104,7 +104,7 @@ async function fbCards(a, since, out) {
         key: 'fb:c:' + c.id, source: 'facebook', kind: 'comment', account: a.username,
         who: from.name || 'Someone', text: c.message || '',
         postTitle: String(p.message || '').split('\n')[0].slice(0, 120) || 'Your post',
-        postUrl: p.permalink_url || '', openUrl: c.permalink_url || p.permalink_url || '', when: c.created_time,
+        postUrl: p.permalink_url || '', openUrl: c.permalink_url || p.permalink_url || '', when: c.created_time, postKey: 'fb-' + p.id,
         ref: { type: 'fbcomment', id: c.id, acct: a.key }
       });
     }

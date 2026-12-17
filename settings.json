@@ -14,8 +14,9 @@
     "ink": "#1d1d1b",
     "paper": "#fbf8f2",
     "background": "#f3ead9",
+    "theme": "classic",
     "headingFont": "Fraunces",
-    "bodyFont": "Inter"
+    "bodyFont": "DM Sans"
   },
 
   "sources": {

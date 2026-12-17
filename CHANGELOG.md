@@ -1,5 +1,13 @@
 # Changelog
 
+## 1.3.0, 17 December 2026
+- Inbox laid out like a reply desk: one block per post (what it's about, how to answer), one
+  card per person with your reply under each comment, one private message per person with
+  templates, quick replies, Approve / Waiting / Skip, Approve all per tab.
+- Instagram and Page private messages go out as private replies to the comment.
+- Followers tab with Instagram and Facebook welcome templates, Copy and open chat, I sent it.
+- Fonts: DM Sans, with Fraunces (Classic) and Young Serif (the other themes).
+
 ## 1.2.0, 17 December 2026
 - One flow for every card: Approve or Skip. Instagram and Page replies go out right away, the rest
   is posted by Claude at the next check. Counts on top and Approve all.
